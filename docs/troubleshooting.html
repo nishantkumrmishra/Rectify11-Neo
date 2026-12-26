@@ -51,7 +51,22 @@
       <h1>Troubleshooting &amp; FAQ</h1>
       <p class="doc-lead">Answers to common questions, Windows 11 24H2/25H2/26300 fixes, and how to read setup logs.</p>
 
-      <input id="faq-search" class="search-input" type="search" placeholder="Search issues (e.g. SmartScreen, flicker, white titlebar, Windhawk, reboot, logs)..." aria-label="Search troubleshooting">
+      <input id="faq-search" class="search-input" type="search" placeholder="Search issues (e.g. VirusTotal, SmartScreen, flicker, white titlebar, Windhawk, reboot, logs)..." aria-label="Search troubleshooting">
+
+      <div id="security" class="faq-item">
+        <h3>Is Rectify11-Neo-Setup.exe safe? Why does VirusTotal show 2/68 detections?</h3>
+        <p><strong>Yes — those 2 flags are false positives.</strong> On <a href="https://www.virustotal.com/gui/file/f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88" target="_blank" rel="noopener">VirusTotal</a>, <strong>66 of 68</strong> security vendors report the file completely clean, including <strong>Microsoft Defender, Bitdefender, Kaspersky, ESET-NOD32, Malwarebytes, CrowdStrike Falcon, SentinelOne, Sophos, and Google</strong>.</p>
+        <p>Only 2 aggressive static ML scanners (<code>Bkav Pro</code> and <code>SecureAge</code>) trigger generic warnings because of two normal traits of a single-file offline open-source installer:</p>
+        <ul>
+          <li><strong>No commercial code-signing certificate:</strong> As a free community project, the executable is unsigned.</li>
+          <li><strong>Compressed PE overlay:</strong> To keep everything 100% offline in one file, the 110 MB LZMA2-compressed <code>Payload.7z</code> archive (themes, icons, Portable Windhawk, Portable Shell, MicaForEveryone MSIX) is appended to the end of the <code>.NET</code> setup stub, producing high static entropy (<code>7.99</code>) that generic ML models flag automatically.</li>
+        </ul>
+        <p>Every line of the C# wizard, PowerShell engine, and Windhawk mod source is public in the repository, and you can verify the release checksum or compile it yourself via the <a href="build.html">Build from Source</a> guide:</p>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre><code>SHA-256: f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88</code></pre>
+        </div>
+      </div>
 
       <div class="faq-item">
         <h3>Windows SmartScreen says "Windows protected your PC"</h3>

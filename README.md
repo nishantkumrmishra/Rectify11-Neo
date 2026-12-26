@@ -39,6 +39,12 @@ Everything needed to inspect the code or rebuild the standalone installer is pro
 - `configs/` · Declarative configs for MicaForEveryone, Nilesoft Shell, Windhawk, and registry tweaks.
 - `payload/` · Themes, wallpaper, fonts, avatars, branding, helper files, and Windhawk `.wh.cpp` mod sources.
 
+## Security & VirusTotal
+
+- **VirusTotal:** [View scan report (66/68 clean)](https://www.virustotal.com/gui/file/f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88) — clean across **Microsoft Defender, Bitdefender, ESET, Kaspersky, Malwarebytes, CrowdStrike, Sophos, and Google**.
+- **SHA-256 (`Rectify11-Neo-Setup.exe`):** `f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88`
+- **Why 2 generic ML vendors (`Bkav Pro`, `SecureAge`) flag it:** This is a classic false positive triggered by two harmless traits of a single-file open-source installer: (1) the `.exe` is unsigned (no paid Authenticode certificate), and (2) the 113 MB LZMA2-compressed offline payload is appended as a high-entropy PE overlay (`7.99` entropy). All source code is open in `src/` so you can audit or rebuild it yourself.
+
 ## Credits
 
 Built on top of open-source work from the Rectify11 community, Windhawk, SecureUxTheme, MicaForEveryone, Nilesoft Shell, and Manrope. See [CREDITS.md](CREDITS.md) for full attribution.

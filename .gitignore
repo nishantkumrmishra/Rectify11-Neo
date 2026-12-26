@@ -1,0 +1,19 @@
+# Build outputs, standalone installer, releases & logs (distributed via GitHub Releases)
+Rectify11-Neo.exe
+Rectify11-Neo-Setup.exe
+Rectify11-Neo-UI.exe
+build/
+release/
+*.log
+*.bak
+
+# Heavy binary payloads (rebuild via Sync-Assets.ps1 + Export-FromLivePC.ps1, bundled inside Release Rectify11-Neo-Setup.exe)
+payload/Icons/
+payload/MicaForEveryone/
+payload/Portable/
+payload/Themes/
+payload/Cursors/
+payload/Wallpapers/
+payload/SecureUxTheme/
+payload/System32/
+tools/7zip/

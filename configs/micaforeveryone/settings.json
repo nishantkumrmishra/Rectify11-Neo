@@ -1,0 +1,21 @@
+{
+	"rules": [
+		{
+			"type": "global",
+			"titleBarColor": "Dark",
+			"backdropPreference": "Mica"
+		},
+		{
+			"type": "process",
+			"processName": "explorer",
+			"titleBarColor": "Dark",
+			"backdropPreference": "Default"
+		},
+		{
+			"type": "process",
+			"processName": "notepad",
+			"titleBarColor": "Dark",
+			"backdropPreference": "Mica"
+		}
+	]
+}

@@ -1,7 +1,23 @@
+<p align="center">
+  <img src="payload/Branding/logo.png" alt="Rectify11 Neo Icon" width="76" />
+</p>
+
 <h1 align="center">Rectify11 Neo</h1>
 
-<p align="center">A clean, offline, non-destructive Windows 11 dark UI setup built for Windows 11 24H2, 25H2, and Build 26300+.</p>
+<p align="center">An unofficial, community-driven offline dark UI setup for Windows 11 24H2, 25H2, and Build 26300+.</p>
 <p align="center"><a href="https://nishantkumrmishra.github.io/Rectify11-Neo/">Website &amp; Docs</a> · <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest">Download latest release</a> · <a href="CREDITS.md">Credits</a> · <a href="LICENSE">License</a></p>
+
+<p align="center">
+  <img src="docs/assets/images/setup-welcome.png" alt="Rectify11 Neo Setup Wizard" width="44%" />
+  &nbsp;&nbsp;
+  <img src="docs/assets/images/showcase-control-panel.png" alt="Windows 11 Dark Control Panel" width="51%" />
+</p>
+
+## About this project
+
+**Rectify11 Neo** is an **unofficial, community-driven build** — it is not an official Rectify11 release and is not meant to replace the upcoming Rectify11 v4/v4.5. Because older Rectify11 v3.x releases run into visual glitches on Windows 11 24H2, 25H2, and Build 26300+ while v4 is still in development, this project packages existing Rectify11 resources and community tools into a clean, non-destructive setup that works reliably today.
+
+The installer UI, PowerShell automation scripts, and helper fixes were built with **AI assistance** and then tested, debugged, and verified directly on Windows 11 Build 26300. Every line of C#, PowerShell, and Windhawk mod code is open in this repository for anyone to inspect or rebuild from scratch. All original themes, icons, cursors, and third-party tools belong to their respective authors and are credited in [CREDITS.md](CREDITS.md).
 
 ## Download
 

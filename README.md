@@ -52,7 +52,7 @@ Download **[`Rectify11-Neo-Setup.exe`](https://github.com/nishantkumrmishra/Rect
 | **VirusTotal Scan** | **[66 / 68 clean](https://www.virustotal.com/gui/file/f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88)** |
 | **Major Vendors** | Undetected on Microsoft Defender, Bitdefender, Kaspersky, ESET-NOD32, Malwarebytes, CrowdStrike Falcon, SentinelOne, Sophos & Google |
 | **False Positives (2)** | `Bkav Pro`, `SecureAge` *(generic static ML heuristics)* |
-| **SHA-256** | `f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88` |
+| **SHA-256** | `a97d87a910961aed8f6163723a4a61702b9c77419220c192c9a8dcc2e5769b7c` |
 
 > [!NOTE]
 > **Why 2 generic ML vendors flag it:** `Rectify11-Neo-Setup.exe` is a free, unsigned `.NET` setup executable with a 110 MB LZMA2-compressed offline archive appended as a high-entropy PE overlay (`7.99` entropy). Aggressive static ML engines commonly flag unsigned self-extracting installers with large compressed overlays. All source code is open in `src/` — you can audit every script or compile the executable yourself below.

@@ -7,13 +7,10 @@ release/
 *.log
 *.bak
 
-# Heavy binary payloads (rebuild via Sync-Assets.ps1 + Export-FromLivePC.ps1, bundled inside Release Rectify11-Neo-Setup.exe)
+# Large binary packs (available in GitHub Releases as Rectify11-Neo-Build-Resources.7z)
 payload/Icons/
 payload/MicaForEveryone/
 payload/Portable/
-payload/Themes/
 payload/Cursors/
-payload/Wallpapers/
 payload/SecureUxTheme/
-payload/System32/
 tools/7zip/

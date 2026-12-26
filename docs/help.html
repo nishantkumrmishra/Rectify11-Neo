@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Help &amp; User Guide — Rectify11 Neo</title>
+  <link rel="icon" href="assets/favicon.ico">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-logo" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span>Rectify11 Neo</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Overview</a>
+        <a href="help.html" class="active">Help &amp; Guide</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
+        <a href="build.html">Build from Source</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-secondary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container docs-layout">
+    <aside class="docs-sidebar">
+      <div class="sidebar-group">
+        <p class="sidebar-title">On this page</p>
+        <ul class="sidebar-nav">
+          <li><a href="#requirements" class="active">System Requirements</a></li>
+          <li><a href="#install">Step-by-Step Install</a></li>
+          <li><a href="#components">All 11 Components</a></li>
+          <li><a href="#customize">Themes &amp; Fonts Later</a></li>
+          <li><a href="#uninstall">Uninstall &amp; Restore</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-group">
+        <p class="sidebar-title">Documentation</p>
+        <ul class="sidebar-nav">
+          <li><a href="help.html" class="active">Help &amp; User Guide</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting &amp; FAQ</a></li>
+          <li><a href="build.html">Build from Source</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <article class="docs-content">
+      <h1>Help &amp; User Guide</h1>
+      <p class="doc-lead">Everything you need to install, customize, or cleanly remove Rectify11 Neo on Windows 11.</p>
+
+      <h2 id="requirements">System Requirements</h2>
+      <ul>
+        <li><strong>OS:</strong> Windows 11 x64 — tested on <strong>24H2</strong>, <strong>25H2</strong>, and <strong>26H2 (Build 26300+)</strong>.</li>
+        <li><strong>Privileges:</strong> Administrator account (setup automatically requests elevation via UAC).</li>
+        <li><strong>Internet:</strong> Not required — <code>Rectify11-Neo-Setup.exe</code> is 100% offline.</li>
+        <li><strong>Important before installing:</strong> If you previously installed <strong>UltraUXThemePatcher</strong>, uninstall it and reboot once before running Rectify11 Neo so it does not conflict with SecureUxTheme 4.0.</li>
+      </ul>
+
+      <h2 id="install">Step-by-Step Installation</h2>
+      <ol>
+        <li>Download <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe"><strong>Rectify11-Neo-Setup.exe</strong></a> from GitHub Releases and double-click it.</li>
+        <li>On <strong>Step 1 (Welcome)</strong>, leave <strong>Install</strong> selected and click <strong>Next</strong>.</li>
+        <li>On <strong>Step 2 (Theme)</strong>, select <strong>Rectify11 Neo Dark</strong> (default) or <strong>Keep current</strong>.</li>
+        <li>On <strong>Step 3 (Typography)</strong>, choose <strong>Manrope</strong> (recommended), <strong>Segoe UI</strong>, or <strong>Keep current</strong>.</li>
+        <li>On <strong>Step 4 (Components)</strong>, review or toggle any of the 11 individual components.</li>
+        <li>On <strong>Step 5 (Review)</strong>, check your summary chips and click <strong>Install</strong>.</li>
+      </ol>
+
+      <div class="inline-shot">
+        <img src="assets/images/setup-review.png" alt="Rectify11 Neo Step 5 Review Screen" data-zoom>
+      </div>
+
+      <div class="callout info">
+        <strong>Brief screen flicker is normal:</strong> During installation, File Explorer and the taskbar briefly restart so Windows can reload patched icons, visual styles, and clear icon caches. Keep the setup window open until you see the green <strong>All Done!</strong> screen.
+      </div>
+
+      <div class="callout warn">
+        <strong>First-time SecureUxTheme reboot:</strong> If SecureUxTheme 4.0 was newly installed on your PC, Windows requires <strong>one reboot</strong> before custom signed themes activate. Rectify11 Neo automatically schedules a silent one-time script to apply your chosen dark theme right after you sign back in.
+      </div>
+
+      <h2 id="components">What Each of the 11 Components Does</h2>
+      <div class="doc-table-wrap">
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>What it installs / configures</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>System Restore Point</td>
+              <td>Creates a Windows System Restore checkpoint (<code>Before Rectify11 Neo</code>) on <code>C:\</code> before applying any changes.</td>
+            </tr>
+            <tr>
+              <td>SecureUxTheme 4.0</td>
+              <td>Installs SecureUxTheme 4.0 in-memory signature support without modifying core system theme DLLs on disk.</td>
+            </tr>
+            <tr>
+              <td>Dark Themes &amp; Wallpaper</td>
+              <td>Installs the unified dark theme pack into <code>C:\Windows\Resources\Themes\Rectified\</code> with <code>Rectify11 Neo Dark</code> as default and <code>img19.png</code> dark wallpaper.</td>
+            </tr>
+            <tr>
+              <td>Portable Windhawk &amp; Icons</td>
+              <td>Deploys Portable Windhawk into <code>C:\ProgramData\Rectify11Neo\Windhawk</code> with precompiled <code>Resource Redirect</code>, <code>File Explorer Styler (MicaBar)</code>, and <code>UXTheme Hook</code>, pointing to patched <code>shell32_cp_fixed.dll</code> &amp; <code>explorerframe_icons_only.dll</code>.</td>
+            </tr>
+            <tr>
+              <td>MicaForEveryone 2.0</td>
+              <td>Installs MicaForEveryone 2.0 offline from bundled MSIX packages and configures Dark Win32 titlebars and Mica backdrops automatically.</td>
+            </tr>
+            <tr>
+              <td>Elevated Dark Titlebars</td>
+              <td>Enables the custom 64-bit &amp; 32-bit <code>local@r11-dark-titlebar</code> Windhawk mod so elevated Admin dialogs (WinRAR uninstaller, Regedit, MMC, MSI popups) never show white titlebars.</td>
+            </tr>
+            <tr>
+              <td>Portable Nilesoft Shell</td>
+              <td>Deploys Portable Nilesoft Shell to <code>C:\ProgramData\Rectify11Neo\Shell</code> with an Acrylic right-click context menu.</td>
+            </tr>
+            <tr>
+              <td>Clean Context Menu</td>
+              <td>Applies cleanup rules in Nilesoft Shell to hide clutter entries like <em>Open with Visual Studio</em>, <em>Open Git GUI here</em>, and <em>Open Git Bash here</em>.</td>
+            </tr>
+            <tr>
+              <td>Seamless Translucent Taskbar</td>
+              <td>Enables full-width frosted dark acrylic taskbar styling (<code>TranslucentTaskbar</code>) via Windows 11 Taskbar Styler — seamless native layout, not floating.</td>
+            </tr>
+            <tr>
+              <td>Cursors, Avatars &amp; MMC Fix</td>
+              <td>Installs Rectify11 light/dark cursors, account avatars, and <code>mmc.exe.manifest</code> for sharp High-DPI MMC consoles.</td>
+            </tr>
+            <tr>
+              <td>Companion Dark UI Fixes</td>
+              <td>Stages optional MIT Windhawk companion mod sources for browser form fields, legacy Win32 list selection, and dialog text contrast.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="customize">Switching Themes or Fonts Later</h2>
+      <ul>
+        <li><strong>Dark Theme Variants:</strong> Open <strong>Settings &rarr; Personalization &rarr; Themes</strong> anytime to switch between <em>Rectify11 Neo Dark</em>, <em>Rectify11 Neo Black</em>, <em>Rectify11 Neo Dark Colorized</em>, or <em>Rectify11 Neo Partial Dark</em>.</li>
+        <li><strong>System Font:</strong> You can re-run <code>Rectify11-Neo-Setup.exe</code> anytime to switch between <strong>Manrope</strong> and stock <strong>Segoe UI</strong>, or run <code>Set-SystemFont.ps1</code> from the engine folder.</li>
+      </ul>
+
+      <h2 id="uninstall">Uninstalling &amp; Restoring Stock Windows 11</h2>
+      <p>To revert everything cleanly back to stock Windows 11:</p>
+      <ol>
+        <li>Run <strong>Rectify11-Neo-Setup.exe</strong> and choose <strong>Uninstall</strong> on Step 1.</li>
+        <li>Leave <strong>Uninstall helper apps</strong> enabled if you also want to remove MicaForEveryone 2.0 and SecureUxTheme 4.0.</li>
+        <li>Click <strong>Uninstall</strong> and wait for the circular progress indicator to complete.</li>
+        <li>Restart your PC once to finish clearing cached handles and font metrics.</li>
+      </ol>
+      <div class="callout success">
+        <strong>Full cleanup guaranteed:</strong> The uninstaller stops Portable Windhawk, removes its logon task, unregisters Nilesoft Shell, deletes <code>C:\ProgramData\Rectify11Neo</code>, helper DLLs, custom themes, cursors, and wallpapers, clears icon/thumbnail caches, and restores stock Windows 11 Aero theme, <code>Control Panel\Colors</code>, and <code>Segoe UI</code>.
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Rectify11 Neo &middot; Help &amp; User Guide</span>
+      <div class="footer-links">
+        <a href="index.html">Overview</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
+        <a href="build.html">Build from Source</a>
+        <a href="https://github.com/nishantkumrmishra/Rectify11-Neo" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

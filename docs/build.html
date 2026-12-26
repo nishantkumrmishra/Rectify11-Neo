@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Build from Source — Rectify11 Neo</title>
+  <link rel="icon" href="assets/favicon.ico">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-logo" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span>Rectify11 Neo</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Overview</a>
+        <a href="help.html">Help &amp; Guide</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
+        <a href="build.html" class="active">Build from Source</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-secondary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container docs-layout">
+    <aside class="docs-sidebar">
+      <div class="sidebar-group">
+        <p class="sidebar-title">On this page</p>
+        <ul class="sidebar-nav">
+          <li><a href="#prerequisites" class="active">Prerequisites</a></li>
+          <li><a href="#steps">Build Steps</a></li>
+          <li><a href="#preview">Safe UI Preview Mode</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#packaging">Single-File EXE Format</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-group">
+        <p class="sidebar-title">Documentation</p>
+        <ul class="sidebar-nav">
+          <li><a href="help.html">Help &amp; User Guide</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting &amp; FAQ</a></li>
+          <li><a href="build.html" class="active">Build from Source</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <article class="docs-content">
+      <h1>Build from Source</h1>
+      <p class="doc-lead">Inspect every script, modify the WPF setup wizard, or rebuild the standalone offline <code>Rectify11-Neo-Setup.exe</code> from scratch.</p>
+
+      <h2 id="prerequisites">Prerequisites</h2>
+      <ul>
+        <li><strong>Windows 10 / 11 (x64)</strong> with built-in <code>.NET Framework 4.8</code> (<code>csc.exe</code>) — no Visual Studio or NuGet SDK required.</li>
+        <li><strong>Git</strong> and <strong>7-Zip</strong> (7-Zip CLI is also bundled inside the build resources archive).</li>
+      </ul>
+
+      <h2 id="steps">Step-by-Step Build Instructions</h2>
+      <p><strong>1. Clone the repository:</strong></p>
+      <div class="code-block">
+        <button class="copy-btn" type="button">Copy</button>
+        <pre><code>git clone https://github.com/nishantkumrmishra/Rectify11-Neo.git
+cd Rectify11-Neo</code></pre>
+      </div>
+
+      <p><strong>2. Download &amp; extract the binary build resources:</strong></p>
+      <p>Download <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Build-Resources.7z"><strong>Rectify11-Neo-Build-Resources.7z</strong></a> (~97 MB) from GitHub Releases and extract it directly into the repository root. This populates <code>payload\Icons\</code>, <code>payload\Portable\</code>, <code>payload\MicaForEveryone\</code>, <code>payload\Cursors\</code>, <code>payload\SecureUxTheme\</code>, and <code>tools\7zip\</code>.</p>
+
+      <p><strong>3. Compile the WPF Setup Wizard &amp; pack the standalone executable:</strong></p>
+      <div class="code-block">
+        <button class="copy-btn" type="button">Copy</button>
+        <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File .\src\engine\Build-Neo.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\src\engine\Pack-Release.ps1</code></pre>
+      </div>
+      <p>The finished standalone offline installer is written to <code>release\Rectify11-Neo-Setup.exe</code>.</p>
+
+      <h2 id="preview">Safe UI Preview Mode</h2>
+      <p><code>Build-Neo.ps1</code> also generates <code>Rectify11-Neo-UI.exe</code> (or run any stub with <code>--preview</code>). In preview mode, clicking <strong>Preview Install</strong> or <strong>Preview Uninstall</strong> safely simulates the progress spinner and completion screen without touching your system.</p>
+      <div class="code-block">
+        <button class="copy-btn" type="button">Copy</button>
+        <pre><code>.\Rectify11-Neo-UI.exe
+# or:
+.\build\Rectify11-Neo-Stub.exe --preview</code></pre>
+      </div>
+
+      <h2 id="architecture">Repository Architecture</h2>
+      <div class="doc-table-wrap">
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th>Path</th>
+              <th>Responsibility</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>src/ui/</code></td>
+              <td>Zero-dependency C# 5.0 / WPF 4.8 Light Mode 5-step setup wizard (<code>AppTheme.cs</code>, <code>MainWindow.cs</code>, <code>Diagnostics.cs</code>, <code>PayloadExtractor.cs</code>, <code>Program.cs</code>, <code>App.manifest</code>).</td>
+            </tr>
+            <tr>
+              <td><code>src/engine/</code></td>
+              <td>Auditable PowerShell modules for install, thorough uninstall, font metrics (<code>Set-SystemFont.ps1</code>), UIFILE stripping (<code>Strip-BrokenUiFiles.ps1</code>), compilation, and single-file packing.</td>
+            </tr>
+            <tr>
+              <td><code>configs/</code></td>
+              <td>Declarative JSON/NSS/manifest presets for MicaForEveryone 2.0, Nilesoft Shell Acrylic, Windhawk Explorer MicaBar, and High-DPI MMC.</td>
+            </tr>
+            <tr>
+              <td><code>payload/</code></td>
+              <td>Unified dark themes, <code>img19.png</code> wallpaper, Manrope fonts, avatars, branding, System32 helpers, and <code>local@r11-dark-titlebar.wh.cpp</code> + companion Windhawk mod sources.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="packaging">How Single-File Self-Extraction Works</h2>
+      <p><code>Pack-Release.ps1</code> compresses <code>payload\</code>, <code>configs\</code>, and <code>src\engine\</code> into an LZMA2 <code>Payload.7z</code> archive and appends a compact binary overlay directly after the compiled WPF PE executable:</p>
+      <div class="code-block">
+        <button class="copy-btn" type="button">Copy</button>
+        <pre><code>[Rectify11-Neo-Stub.exe] + [7z.exe] + [7z.dll] + [Payload.7z] + [64-byte RECTIFY11_NEO_V1 trailer]</code></pre>
+      </div>
+      <p>At install time, <code>PayloadExtractor.cs</code> reads the 64-byte EOF trailer, extracts the archive to a unique temporary folder under <code>%TEMP%</code>, executes the PowerShell engine, and deletes the temporary workspace in a <code>finally</code> block.</p>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Rectify11 Neo &middot; Developer Documentation</span>
+      <div class="footer-links">
+        <a href="index.html">Overview</a>
+        <a href="help.html">Help Guide</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
+        <a href="https://github.com/nishantkumrmishra/Rectify11-Neo" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

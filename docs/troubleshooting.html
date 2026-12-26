@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Troubleshooting &amp; FAQ — Rectify11 Neo</title>
+  <link rel="icon" href="assets/favicon.ico">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-logo" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+        <span>Rectify11 Neo</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Overview</a>
+        <a href="help.html">Help &amp; Guide</a>
+        <a href="troubleshooting.html" class="active">Troubleshooting</a>
+        <a href="build.html">Build from Source</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-secondary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container docs-layout">
+    <aside class="docs-sidebar">
+      <div class="sidebar-group">
+        <p class="sidebar-title">Documentation</p>
+        <ul class="sidebar-nav">
+          <li><a href="help.html">Help &amp; User Guide</a></li>
+          <li><a href="troubleshooting.html" class="active">Troubleshooting &amp; FAQ</a></li>
+          <li><a href="build.html">Build from Source</a></li>
+        </ul>
+      </div>
+      <div class="sidebar-group">
+        <p class="sidebar-title">Quick Links</p>
+        <ul class="sidebar-nav">
+          <li><a href="https://github.com/nishantkumrmishra/Rectify11-Neo/issues" target="_blank" rel="noopener">Report an Issue</a></li>
+          <li><a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest" target="_blank" rel="noopener">Latest Release</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <article class="docs-content">
+      <h1>Troubleshooting &amp; FAQ</h1>
+      <p class="doc-lead">Answers to common questions, Windows 11 24H2/25H2/26300 fixes, and how to read setup logs.</p>
+
+      <input id="faq-search" class="search-input" type="search" placeholder="Search issues (e.g. SmartScreen, flicker, white titlebar, Windhawk, reboot, logs)..." aria-label="Search troubleshooting">
+
+      <div class="faq-item">
+        <h3>Windows SmartScreen says "Windows protected your PC"</h3>
+        <p>Because <code>Rectify11-Neo-Setup.exe</code> is a free, open-source community release without a paid commercial Authenticode certificate, Windows SmartScreen displays a standard warning for newly downloaded executables.</p>
+        <p>Click <strong>More info &rarr; Run anyway</strong>, or inspect every line of source code and compile the executable yourself using the <a href="build.html">Build from Source</a> guide.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>My screen or taskbar flickered briefly during setup — is that normal?</h3>
+        <p>Yes. Near the end of installation (and uninstallation), Rectify11 Neo stops <code>explorer.exe</code> for about 2 seconds to clear stale <code>iconcache*.db</code> and <code>thumbcache*.db</code> files and restarts Explorer cleanly so new icons and visual styles appear right away.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>I clicked Install, why didn't the custom dark theme apply yet?</h3>
+        <p>When <strong>SecureUxTheme 4.0</strong> is installed for the very first time, Windows needs <strong>one full restart</strong> before custom visual styles can load into memory. After restarting, Rectify11 Neo automatically runs a one-time silent script to apply <em>Rectify11 Neo Dark</em> for you.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>Why do some elevated popups (like WinRAR Uninstall or Regedit) normally show white titlebars?</h3>
+        <p>MicaForEveryone runs as a standard user app, so Windows UIPI blocks it from modifying elevated Administrator windows. Rectify11 Neo fixes this automatically by bundling and enabling our 64-bit &amp; 32-bit <code>local@r11-dark-titlebar</code> Windhawk mod, which runs at system level and darkens elevated Win32 dialogs cleanly.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>What about white selection boxes or clipped File Explorer status bars on Build 26300?</h3>
+        <p>Both are already fixed out of the box in Rectify11 Neo:</p>
+        <p>1. Legacy <code>AccentColorizer v1.2</code> is excluded and automatically cleaned from Startup (it corrupts shared UxTheme selection bitmaps on 24H2+ into solid white boxes).</p>
+        <p>2. All 43 legacy 22H2 File Explorer <code>UIFILE</code>s (including <code>StatusBarModule #34</code>) have been surgically stripped from <code>shell32_cp_fixed.dll</code> and <code>explorerframe_icons_only.dll</code> while preserving Control Panel Dark Mode.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>I already have Standard Windhawk installed — will Rectify11 Neo break it?</h3>
+        <p>No. The installer detects existing Standard Windhawk at <code>C:\Program Files\Windhawk\windhawk.exe</code> and cleanly merges all 5 precompiled Rectify11 Neo mods and settings into your existing Windhawk without overwriting your other installed mods.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>Setup warned me about UltraUXThemePatcher</h3>
+        <p>Stacking SecureUxTheme on top of UltraUXThemePatcher (which patches system DLLs on disk) can cause boot or logon theme issues. Uninstall UltraUXThemePatcher first, reboot Windows once, and then run Rectify11 Neo.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>Where can I find installation or uninstallation logs?</h3>
+        <p>Every run automatically saves a full transcript log to your Temp folder:</p>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre><code>%TEMP%\Rectify11-Neo-Install.log
+%TEMP%\Rectify11-Neo-Uninstall.log</code></pre>
+        </div>
+        <p>You can also click <strong>Show details</strong> directly on the setup progress screen while installation is running.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>How do I restore Windows if something ever goes wrong?</h3>
+        <p>You have two built-in safety nets:</p>
+        <p>1. Open <code>Rectify11-Neo-Setup.exe</code> &rarr; select <strong>Uninstall</strong> &rarr; wait for completion &rarr; reboot.</p>
+        <p>2. Use the automatic Windows System Restore Point (<code>Before Rectify11 Neo</code>) created at the start of setup via <code>rstrui.exe</code>.</p>
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Rectify11 Neo &middot; Troubleshooting &amp; FAQ</span>
+      <div class="footer-links">
+        <a href="index.html">Overview</a>
+        <a href="help.html">Help Guide</a>
+        <a href="build.html">Build from Source</a>
+        <a href="https://github.com/nishantkumrmishra/Rectify11-Neo" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

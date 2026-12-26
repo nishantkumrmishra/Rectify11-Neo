@@ -1,7 +1,7 @@
 <h1 align="center">Rectify11 Neo</h1>
 
 <p align="center">A clean, offline, non-destructive Windows 11 dark UI setup built for Windows 11 24H2, 25H2, and Build 26300+.</p>
-<p align="center"><a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest">Download latest release</a> · <a href="CREDITS.md">Credits</a> · <a href="LICENSE">License</a></p>
+<p align="center"><a href="https://nishantkumrmishra.github.io/Rectify11-Neo/">Website &amp; Docs</a> · <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest">Download latest release</a> · <a href="CREDITS.md">Credits</a> · <a href="LICENSE">License</a></p>
 
 ## Download
 

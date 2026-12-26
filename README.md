@@ -12,20 +12,10 @@
   <a href="CREDITS.md">Credits</a>
 </p>
 
-<br />
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/assets/images/showcase-control-panel.png" alt="Dark Control Panel" />
-      <br /><sub><b>Dark Control Panel &amp; Fluent Menus</b></sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/assets/images/showcase-explorer.png" alt="Dark File Explorer with MicaBar & Manrope" />
-      <br /><sub><b>File Explorer with MicaBar &amp; Manrope</b></sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/assets/images/showcase-control-panel.png" alt="Dark Control Panel" width="49%" />
+  <img src="docs/assets/images/showcase-explorer.png" alt="Dark File Explorer with MicaBar and Manrope" width="49%" />
+</p>
 
 ## About this project
 
@@ -41,18 +31,11 @@ Download **[`Rectify11-Neo-Setup.exe`](https://github.com/nishantkumrmishra/Rect
 - Non-destructive — core Windows system files stay untouched.
 - Includes a 1-click **Uninstall** option inside the same setup file to restore stock Windows 11.
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="docs/assets/images/setup-welcome.png" alt="Setup Step 1: Welcome" />
-      <br /><sub><b>Step 1 · Install or Uninstall</b></sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/assets/images/setup-review.png" alt="Setup Step 5: Review" />
-      <br /><sub><b>Step 5 · Review &amp; Install</b></sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/assets/images/setup-welcome.png" alt="Setup Step 1: Welcome" width="48%" />
+  &nbsp;
+  <img src="docs/assets/images/setup-review.png" alt="Setup Step 5: Review" width="48%" />
+</p>
 
 ## What it includes
 

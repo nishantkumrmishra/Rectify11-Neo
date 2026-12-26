@@ -5,13 +5,27 @@
 <h1 align="center">Rectify11 Neo</h1>
 
 <p align="center">An unofficial, community-driven offline dark UI setup for Windows 11 24H2, 25H2, and Build 26300+.</p>
-<p align="center"><a href="https://nishantkumrmishra.github.io/Rectify11-Neo/">Website &amp; Docs</a> · <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest">Download latest release</a> · <a href="CREDITS.md">Credits</a> · <a href="LICENSE">License</a></p>
-
 <p align="center">
-  <img src="docs/assets/images/setup-welcome.png" alt="Rectify11 Neo Setup Wizard" width="44%" />
-  &nbsp;&nbsp;
-  <img src="docs/assets/images/showcase-control-panel.png" alt="Windows 11 Dark Control Panel" width="51%" />
+  <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe"><strong>Download Setup (.exe)</strong></a> ·
+  <a href="https://nishantkumrmishra.github.io/Rectify11-Neo/">Website &amp; Docs</a> ·
+  <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest">Releases</a> ·
+  <a href="CREDITS.md">Credits</a>
 </p>
+
+<br />
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/assets/images/showcase-control-panel.png" alt="Dark Control Panel" />
+      <br /><sub><b>Dark Control Panel &amp; Fluent Menus</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/assets/images/showcase-explorer.png" alt="Dark File Explorer with MicaBar & Manrope" />
+      <br /><sub><b>File Explorer with MicaBar &amp; Manrope</b></sub>
+    </td>
+  </tr>
+</table>
 
 ## About this project
 
@@ -19,13 +33,26 @@
 
 The installer UI, PowerShell automation scripts, and helper fixes were built with **AI assistance** and then tested, debugged, and verified directly on Windows 11 Build 26300. Every line of C#, PowerShell, and Windhawk mod code is open in this repository for anyone to inspect or rebuild from scratch. All original themes, icons, cursors, and third-party tools belong to their respective authors and are credited in [CREDITS.md](CREDITS.md).
 
-## Download
+## Download & Setup
 
-Grab **`Rectify11-Neo-Setup.exe`** from the [Releases](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest) page.
+Download **[`Rectify11-Neo-Setup.exe`](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe)** (`113 MB` · 100% offline) from the [latest release](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest).
 
-- Single-file, 100% offline installer — no extra downloads or folders needed.
-- Core Windows system files stay untouched.
-- Includes a full uninstaller to restore stock Windows 11.
+- Single-file offline installer — no internet or external folders required.
+- Non-destructive — core Windows system files stay untouched.
+- Includes a 1-click **Uninstall** option inside the same setup file to restore stock Windows 11.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/assets/images/setup-welcome.png" alt="Setup Step 1: Welcome" />
+      <br /><sub><b>Step 1 · Install or Uninstall</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/assets/images/setup-review.png" alt="Setup Step 5: Review" />
+      <br /><sub><b>Step 5 · Review &amp; Install</b></sub>
+    </td>
+  </tr>
+</table>
 
 ## What it includes
 
@@ -35,12 +62,24 @@ Grab **`Rectify11-Neo-Setup.exe`** from the [Releases](https://github.com/nishan
 - **Context menu & taskbar** · Portable `Nilesoft Shell` Acrylic menu and seamless `TranslucentTaskbar`.
 - **Typography & extras** · `Manrope` system font (or stock `Segoe UI`), cursors, account avatars, and `mmc.exe` High-DPI manifest.
 
+## Security & VirusTotal
+
+| Check | Result |
+|---|---|
+| **VirusTotal Scan** | **[66 / 68 clean](https://www.virustotal.com/gui/file/f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88)** |
+| **Major Vendors** | Undetected on Microsoft Defender, Bitdefender, Kaspersky, ESET-NOD32, Malwarebytes, CrowdStrike Falcon, SentinelOne, Sophos & Google |
+| **False Positives (2)** | `Bkav Pro`, `SecureAge` *(generic static ML heuristics)* |
+| **SHA-256** | `f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88` |
+
+> [!NOTE]
+> **Why 2 generic ML vendors flag it:** `Rectify11-Neo-Setup.exe` is a free, unsigned `.NET` setup executable with a 110 MB LZMA2-compressed offline archive appended as a high-entropy PE overlay (`7.99` entropy). Aggressive static ML engines commonly flag unsigned self-extracting installers with large compressed overlays. All source code is open in `src/` — you can audit every script or compile the executable yourself below.
+
 ## Build from source
 
 Everything needed to inspect the code or rebuild the standalone installer is provided:
 
 1. Clone this repository.
-2. Download **`Rectify11-Neo-Build-Resources.7z`** from [Releases](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest) and extract it into the repository root (this adds all patched icon DLLs, Portable Windhawk, Portable Nilesoft Shell, cursors, MSIX/MSI packages, and `7z`).
+2. Download **[`Rectify11-Neo-Build-Resources.7z`](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Build-Resources.7z)** from [Releases](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest) and extract it into the repository root.
 3. Compile the UI and pack the standalone executable:
    ```powershell
    .\src\engine\Build-Neo.ps1
@@ -54,12 +93,7 @@ Everything needed to inspect the code or rebuild the standalone installer is pro
 - `src/engine/` · PowerShell install, uninstall, font, and packaging scripts.
 - `configs/` · Declarative configs for MicaForEveryone, Nilesoft Shell, Windhawk, and registry tweaks.
 - `payload/` · Themes, wallpaper, fonts, avatars, branding, helper files, and Windhawk `.wh.cpp` mod sources.
-
-## Security & VirusTotal
-
-- **VirusTotal:** [View scan report (66/68 clean)](https://www.virustotal.com/gui/file/f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88) — clean across **Microsoft Defender, Bitdefender, ESET, Kaspersky, Malwarebytes, CrowdStrike, Sophos, and Google**.
-- **SHA-256 (`Rectify11-Neo-Setup.exe`):** `f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88`
-- **Why 2 generic ML vendors (`Bkav Pro`, `SecureAge`) flag it:** This is a classic false positive triggered by two harmless traits of a single-file open-source installer: (1) the `.exe` is unsigned (no paid Authenticode certificate), and (2) the 113 MB LZMA2-compressed offline payload is appended as a high-entropy PE overlay (`7.99` entropy). All source code is open in `src/` so you can audit or rebuild it yourself.
+- `docs/` · Static documentation website hosted on GitHub Pages.
 
 ## Credits
 

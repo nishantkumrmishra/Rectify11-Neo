@@ -20,12 +20,6 @@ namespace Rectify11Neo
             catch { return System.Reflection.Assembly.GetExecutingAssembly().Location; }
         }
 
-        public static bool HasEmbeddedPayload()
-        {
-            long a, b, c, d, e, f;
-            return TryReadTrailer(GetSelfExePath(), out a, out b, out c, out d, out e, out f);
-        }
-
         private static bool TryReadTrailer(string exePath, out long off7z, out long len7z, out long offDll, out long lenDll, out long offArc, out long lenArc)
         {
             off7z = len7z = offDll = lenDll = offArc = lenArc = 0;

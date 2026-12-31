@@ -11,14 +11,11 @@ namespace Rectify11Neo
         public static readonly SolidColorBrush BgChrome      = Freeze("#F9FAFB");
         public static readonly SolidColorBrush BgInfo        = Freeze("#F0F6FE");
         public static readonly SolidColorBrush BorderSubtle  = Freeze("#E6E8EC");
-        public static readonly SolidColorBrush BorderInfo    = Freeze("#C2DCF6");
         public static readonly SolidColorBrush TextPrimary   = Freeze("#111418");
         public static readonly SolidColorBrush TextSecondary = Freeze("#636B76");
         public static readonly SolidColorBrush TextMuted     = Freeze("#8B93A0");
         public static readonly SolidColorBrush AccentBlue    = Freeze("#0067C0");
         public static readonly SolidColorBrush SegInactive   = Freeze("#E4E7EC");
-        public static readonly SolidColorBrush SuccessBg     = Freeze("#E8F6EC");
-        public static readonly SolidColorBrush SuccessFg     = Freeze("#107C10");
         public static readonly SolidColorBrush WarnBg        = Freeze("#FFF4E5");
         public static readonly SolidColorBrush WarnFg        = Freeze("#9D5D00");
         public static readonly SolidColorBrush DangerBg      = Freeze("#FDECEC");

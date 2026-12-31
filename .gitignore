@@ -2,6 +2,7 @@
 Rectify11-Neo.exe
 Rectify11-Neo-Setup.exe
 Rectify11-Neo-UI.exe
+payload/Branding/Rectify11-Neo-ControlCenter.exe
 build/
 release/
 *.log

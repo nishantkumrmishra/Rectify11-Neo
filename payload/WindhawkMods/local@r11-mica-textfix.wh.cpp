@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              r11-mica-textfix
 // @name            Rectify11 Dialog, Menu & Installer Fix
-// @description     Toggleable Dark Mode fixes: dark Mica dialog text, white setup wizards (MSI/NSIS/Inno/InstallShield), blurry 3D-embossed disabled labels, clean modern Win11 Win32 menus, and Windows 11 26H2 Explorer Navigation Pane Mica fix
-// @version         1.4.0
+// @description     Toggleable Dark Mode fixes: dark Mica dialog text, white setup wizards (MSI/NSIS/Inno/InstallShield including checkboxes), blurry 3D-embossed disabled labels, clean modern Win11 Win32 menus, Windows 11 26H2 Explorer NavPane Mica fix, and dark Shut Down / Winver Windows 11 branding banner
+// @version         1.5.0
 // @author          Rectify11 Plus+ (moobd3)
 // @include         *
 // @exclude         dwm.exe
@@ -82,6 +82,9 @@ Five **independently toggleable** Dark Mode clarity & polish fixes for native Wi
 - fixExplorerNavPaneMica: true
   $name: Fix File Explorer Navigation Pane pitch-black under Mica
   $description: Fixes Windows 11 26H2 comctl32 BufferedPaintSetAlpha turning File Explorer's left Navigation Pane solid #000000 black instead of translucent Mica/Acrylic
+- fixBrandingBanner: true
+  $name: Fix white box behind Windows 11 banner (Shut Down / Winver)
+  $description: Re-mattes Windows 11 branding bitmaps loaded from winbrand.dll onto the dark dialog background with clean anti-aliasing so Shut Down Windows (Alt+F4) and About Windows (winver) have no white rectangle
 - textColor: "#F0F0F0"
   $name: Dark dialog body text color
   $description: Replacement hex color (#RRGGBB) for unreadable black text inside dark dialogs
@@ -108,6 +111,7 @@ static volatile LONG g_fixWhiteBg = 1;
 static volatile LONG g_fixDisabledEmboss = 1;
 static volatile LONG g_cleanWin32Menus = 1;
 static volatile LONG g_fixExplorerNavPaneMica = 1;
+static volatile LONG g_fixBrandingBanner = 1;
 static bool g_isExplorerProcess = false;
 
 static bool ParseHexColor(const wchar_t* s, COLORREF* out) {
@@ -131,6 +135,7 @@ static void LoadSettings() {
     InterlockedExchange(&g_fixDisabledEmboss, Wh_GetIntSetting(L"fixDisabledEmboss") != 0 ? 1 : 0);
     InterlockedExchange(&g_cleanWin32Menus, Wh_GetIntSetting(L"cleanWin32Menus") != 0 ? 1 : 0);
     InterlockedExchange(&g_fixExplorerNavPaneMica, Wh_GetIntSetting(L"fixExplorerNavPaneMica") != 0 ? 1 : 0);
+    InterlockedExchange(&g_fixBrandingBanner, Wh_GetIntSetting(L"fixBrandingBanner") != 0 ? 1 : 0);
 
     PCWSTR s = Wh_GetStringSetting(L"textColor");
     if (s) {
@@ -204,6 +209,9 @@ static bool SampleIsNeutralLight(HDC hdc, int px, int py) {
         }
     }
     COLORREF p1 = GetPixel(hdc, px, py);
+    if (p1 == CLR_INVALID || (p1 & 0xFF000000u) != 0) {
+        p1 = GetPixel(hdc, px + 4, py + 4);
+    }
     if (p1 == CLR_INVALID || (p1 & 0xFF000000u) != 0) return false;
     if (CalcLum(p1) < 208 || CalcSat(p1) > 28) return false;
 
@@ -229,6 +237,20 @@ static bool SampleIsDarkOrUnknown(HDC hdc, int px, int py) {
 static bool IsSupportedStaticClass(const wchar_t* cls) {
     return _wcsicmp(cls, L"Static") == 0 ||
            _wcsicmp(cls, L"TNewStaticText") == 0;
+}
+
+static bool IsCheckOrRadioButton(HWND hwnd, const wchar_t* cls) {
+    if (_wcsicmp(cls, L"TNewCheckBox") == 0 ||
+        _wcsicmp(cls, L"TNewRadioButton") == 0) {
+        return true;
+    }
+    if (_wcsicmp(cls, L"Button") == 0) {
+        LONG_PTR btype = GetWindowLongPtrW(hwnd, GWL_STYLE) & BS_TYPEMASK;
+        return (btype == BS_CHECKBOX || btype == BS_AUTOCHECKBOX ||
+                btype == BS_RADIOBUTTON || btype == BS_AUTORADIOBUTTON ||
+                btype == BS_3STATE || btype == BS_AUTO3STATE);
+    }
+    return false;
 }
 
 static bool IsTextStaticHwnd(HWND hwnd) {
@@ -281,14 +303,16 @@ static void MaybeFixDialogTextColor(HDC hdc, LPCRECT lprc, int xFallback, int yF
 
     wchar_t cls[32] = {};
     if (!GetClassNameW(hwnd, cls, 32)) return;
-    if (!IsSupportedStaticClass(cls)) return;
+    bool isStatic = IsSupportedStaticClass(cls);
+    bool isCheckRadio = (!isStatic && isLightText && g_fixWhiteBg) ? IsCheckOrRadioButton(hwnd, cls) : false;
+    if (!isStatic && !isCheckRadio) return;
 
     int px = lprc ? lprc->left : xFallback;
     int py = lprc ? lprc->top : yFallback;
     if (px < 0) px = 0;
     if (py < 0) py = 0;
 
-    // Case 1 (Universal): Light/white Static text drawn over a neutral white/off-white background!
+    // Case 1 (Universal): Light/white Static or CheckBox/RadioButton text drawn over a neutral white/off-white background!
     if (isLightText && g_fixWhiteBg) {
         if (SampleIsNeutralLight(hdc, px, py)) {
             SetTextColor(hdc, g_lightBgDarkText);
@@ -297,7 +321,7 @@ static void MaybeFixDialogTextColor(HDC hdc, LPCRECT lprc, int xFallback, int yF
     }
 
     // Case 2: Dark Mica #32770 / MessageBox — black text painted over a dark surface!
-    if (isDarkText && g_fixDarkDialogs) {
+    if (isStatic && isDarkText && g_fixDarkDialogs) {
         HWND parent = GetParent(hwnd);
         if (!parent) return;
         wchar_t pcls[40] = {};
@@ -367,31 +391,53 @@ static bool TryDrawCleanWin32MenuPart(HTHEME hTheme, HDC hdc, int iPartId, LPCRE
 }
 
 using DrawTextW_t = int(WINAPI*)(HDC, LPCWSTR, int, LPRECT, UINT);
+using DrawTextA_t = int(WINAPI*)(HDC, LPCSTR, int, LPRECT, UINT);
 using DrawTextExW_t = int(WINAPI*)(HDC, LPWSTR, int, LPRECT, UINT, LPDRAWTEXTPARAMS);
+using DrawTextExA_t = int(WINAPI*)(HDC, LPSTR, int, LPRECT, UINT, LPDRAWTEXTPARAMS);
 using ExtTextOutW_t = BOOL(WINAPI*)(HDC, int, int, UINT, LPCRECT, LPCWSTR, UINT, const INT*);
+using ExtTextOutA_t = BOOL(WINAPI*)(HDC, int, int, UINT, LPCRECT, LPCSTR, UINT, const INT*);
 using TextOutW_t = BOOL(WINAPI*)(HDC, int, int, LPCWSTR, int);
+using TextOutA_t = BOOL(WINAPI*)(HDC, int, int, LPCSTR, int);
 using DrawStateW_t = BOOL(WINAPI*)(HDC, HBRUSH, DRAWSTATEPROC, LPARAM, WPARAM, int, int, int, int, UINT);
 using DrawStateA_t = BOOL(WINAPI*)(HDC, HBRUSH, DRAWSTATEPROC, LPARAM, WPARAM, int, int, int, int, UINT);
 using DrawThemeBackground_t = HRESULT(WINAPI*)(HTHEME, HDC, int, int, LPCRECT, LPCRECT);
 using DrawThemeBackgroundEx_t = HRESULT(WINAPI*)(HTHEME, HDC, int, int, LPCRECT, const DTBGOPTS*);
+using DrawThemeText_t = HRESULT(WINAPI*)(HTHEME, HDC, int, int, LPCWSTR, int, DWORD, DWORD, LPCRECT);
+using DrawThemeTextEx_t = HRESULT(WINAPI*)(HTHEME, HDC, int, int, LPCWSTR, int, DWORD, LPRECT, const DTTOPTS*);
 
 static DrawTextW_t DrawTextW_Orig = nullptr;
+static DrawTextA_t DrawTextA_Orig = nullptr;
 static DrawTextExW_t DrawTextExW_Orig = nullptr;
+static DrawTextExA_t DrawTextExA_Orig = nullptr;
 static ExtTextOutW_t ExtTextOutW_Orig = nullptr;
+static ExtTextOutA_t ExtTextOutA_Orig = nullptr;
 static TextOutW_t TextOutW_Orig = nullptr;
+static TextOutA_t TextOutA_Orig = nullptr;
 static DrawStateW_t DrawStateW_Orig = nullptr;
 static DrawStateA_t DrawStateA_Orig = nullptr;
 static DrawThemeBackground_t DrawThemeBackground_Orig = nullptr;
 static DrawThemeBackgroundEx_t DrawThemeBackgroundEx_Orig = nullptr;
+static DrawThemeText_t DrawThemeText_Orig = nullptr;
+static DrawThemeTextEx_t DrawThemeTextEx_Orig = nullptr;
 
 static int WINAPI DrawTextW_Hook(HDC hdc, LPCWSTR text, int cch, LPRECT lprc, UINT format) {
     MaybeFixDialogTextColor(hdc, lprc, 0, 0, false);
     return DrawTextW_Orig(hdc, text, cch, lprc, format);
 }
 
+static int WINAPI DrawTextA_Hook(HDC hdc, LPCSTR text, int cch, LPRECT lprc, UINT format) {
+    MaybeFixDialogTextColor(hdc, lprc, 0, 0, false);
+    return DrawTextA_Orig(hdc, text, cch, lprc, format);
+}
+
 static int WINAPI DrawTextExW_Hook(HDC hdc, LPWSTR text, int cch, LPRECT lprc, UINT format, LPDRAWTEXTPARAMS params) {
     MaybeFixDialogTextColor(hdc, lprc, 0, 0, false);
     return DrawTextExW_Orig(hdc, text, cch, lprc, format, params);
+}
+
+static int WINAPI DrawTextExA_Hook(HDC hdc, LPSTR text, int cch, LPRECT lprc, UINT format, LPDRAWTEXTPARAMS params) {
+    MaybeFixDialogTextColor(hdc, lprc, 0, 0, false);
+    return DrawTextExA_Orig(hdc, text, cch, lprc, format, params);
 }
 
 static BOOL WINAPI ExtTextOutW_Hook(HDC hdc, int x, int y, UINT opts, LPCRECT lprc, LPCWSTR str, UINT c, const INT* dx) {
@@ -401,11 +447,88 @@ static BOOL WINAPI ExtTextOutW_Hook(HDC hdc, int x, int y, UINT opts, LPCRECT lp
     return ExtTextOutW_Orig(hdc, x, y, opts, lprc, str, c, dx);
 }
 
+static BOOL WINAPI ExtTextOutA_Hook(HDC hdc, int x, int y, UINT opts, LPCRECT lprc, LPCSTR str, UINT c, const INT* dx) {
+    if (c > 0 && str) {
+        MaybeFixDialogTextColor(hdc, lprc, x, y, true);
+    }
+    return ExtTextOutA_Orig(hdc, x, y, opts, lprc, str, c, dx);
+}
+
 static BOOL WINAPI TextOutW_Hook(HDC hdc, int x, int y, LPCWSTR str, int c) {
     if (c > 0 && str) {
         MaybeFixDialogTextColor(hdc, nullptr, x, y, true);
     }
     return TextOutW_Orig(hdc, x, y, str, c);
+}
+
+static BOOL WINAPI TextOutA_Hook(HDC hdc, int x, int y, LPCSTR str, int c) {
+    if (c > 0 && str) {
+        MaybeFixDialogTextColor(hdc, nullptr, x, y, true);
+    }
+    return TextOutA_Orig(hdc, x, y, str, c);
+}
+
+static bool ShouldDarkenThemedWizardText(HTHEME hTheme, HDC hdc, int iPartId, int iStateId, LPCRECT pRect, const DTTOPTS* pOptions) {
+    if (!g_enabled || !g_fixWhiteBg || !hdc || !pRect) return false;
+    if (!IsWindowsDarkMode() || !IsDarkSystemSurface()) return false;
+
+    // Check if the target control is a checkbox/radio button (BP_RADIOBUTTON=2, BP_CHECKBOX=3)
+    // or a Static/CheckBox/RadioButton HWND (handles both direct OBJ_DC and ComCtl32 OBJ_MEMDC buffered paint!)
+    bool eligible = (iPartId == 2 || iPartId == 3);
+    if (!eligible) {
+        HWND hwnd = WindowFromDC(hdc);
+        if (hwnd) {
+            wchar_t cls[32] = {};
+            if (GetClassNameW(hwnd, cls, 32)) {
+                eligible = IsSupportedStaticClass(cls) || IsCheckOrRadioButton(hwnd, cls);
+            }
+        }
+    }
+    if (!eligible) return false;
+
+    COLORREF col = CLR_INVALID;
+    if (pOptions && (pOptions->dwFlags & DTT_TEXTCOLOR)) {
+        col = pOptions->crText;
+    } else if (hTheme && SUCCEEDED(GetThemeColor(hTheme, iPartId, iStateId, 3803 /*TMT_TEXTCOLOR*/, &col))) {
+        // resolved from theme
+    } else {
+        col = GetTextColor(hdc);
+    }
+    if (col == CLR_INVALID || (col & 0xFF000000u) != 0) return false;
+    if (CalcLum(col) < 145) return false;
+
+    int px = pRect->left < 0 ? 0 : pRect->left;
+    int py = pRect->top < 0 ? 0 : pRect->top;
+    return SampleIsNeutralLight(hdc, px, py);
+}
+
+static HRESULT WINAPI DrawThemeText_Hook(HTHEME hTheme, HDC hdc, int iPartId, int iStateId,
+                                         LPCWSTR pszText, int cchText, DWORD dwTextFlags, DWORD dwTextFlags2, LPCRECT pRect) {
+    if (DrawThemeTextEx_Orig && ShouldDarkenThemedWizardText(hTheme, hdc, iPartId, iStateId, pRect, nullptr)) {
+        DTTOPTS opts = {};
+        opts.dwSize = sizeof(opts);
+        opts.dwFlags = DTT_TEXTCOLOR;
+        opts.crText = g_lightBgDarkText;
+        RECT rc = *pRect;
+        return DrawThemeTextEx_Orig(hTheme, hdc, iPartId, iStateId, pszText, cchText, dwTextFlags, &rc, &opts);
+    }
+    return DrawThemeText_Orig(hTheme, hdc, iPartId, iStateId, pszText, cchText, dwTextFlags, dwTextFlags2, pRect);
+}
+
+static HRESULT WINAPI DrawThemeTextEx_Hook(HTHEME hTheme, HDC hdc, int iPartId, int iStateId,
+                                           LPCWSTR pszText, int cchText, DWORD dwTextFlags, LPRECT pRect, const DTTOPTS* pOptions) {
+    if (ShouldDarkenThemedWizardText(hTheme, hdc, iPartId, iStateId, pRect, pOptions)) {
+        DTTOPTS opts = {};
+        if (pOptions && pOptions->dwSize >= sizeof(DTTOPTS)) {
+            opts = *pOptions;
+        } else {
+            opts.dwSize = sizeof(opts);
+        }
+        opts.dwFlags |= DTT_TEXTCOLOR;
+        opts.crText = g_lightBgDarkText;
+        return DrawThemeTextEx_Orig(hTheme, hdc, iPartId, iStateId, pszText, cchText, dwTextFlags, pRect, &opts);
+    }
+    return DrawThemeTextEx_Orig(hTheme, hdc, iPartId, iStateId, pszText, cchText, dwTextFlags, pRect, pOptions);
 }
 
 static BOOL WINAPI DrawStateW_Hook(HDC hdc, HBRUSH hbrFore, DRAWSTATEPROC qfnCallBack,
@@ -596,6 +719,145 @@ static BOOL CALLBACK RedrawExplorerWindowsProc(HWND hwnd, LPARAM lParam) {
     return TRUE;
 }
 
+// =========================================================================
+// Fix #6: Dark Branding Banner Fix (Shut Down Windows / About Windows)
+// =========================================================================
+// Windows 11 basebrd.dll stores its Windows 11 banner PNGs pre-matted onto
+// light-gray RGB(240,240,240) with alpha=0 on transparent pixels. Because
+// shutdownux.dll and shell32!ShellAboutW render the HBITMAP via BitBlt
+// (ignoring alpha), a jarring #F0F0F0 rectangle appears on dark dialogs.
+// Re-matting from (oldR,oldG,oldB) onto COLOR_BTNFACE (#202020) preserves
+// exact anti-aliasing with zero white halo!
+
+static volatile LONG g_winbrandHooked = 0;
+
+using BrandingLoadImage_t = HANDLE(WINAPI*)(PCWSTR, UINT, UINT, int, int, UINT);
+using BrandingLoadBitmap_t = HBITMAP(WINAPI*)(PCWSTR, UINT);
+using LoadLibraryExW_t = HMODULE(WINAPI*)(LPCWSTR, HANDLE, DWORD);
+
+static BrandingLoadImage_t BrandingLoadImage_Orig = nullptr;
+static BrandingLoadBitmap_t BrandingLoadBitmap_Orig = nullptr;
+static LoadLibraryExW_t LoadLibraryExW_Orig = nullptr;
+
+static inline BYTE ClampByte(int v) {
+    return (v < 0) ? 0 : ((v > 255) ? 255 : (BYTE)v);
+}
+
+static void RematteLightBrandingBitmap(HBITMAP hbmp) {
+    if (!g_enabled || !g_fixBrandingBanner || !hbmp) return;
+    if (!IsWindowsDarkMode() || !IsDarkSystemSurface()) return;
+
+    DIBSECTION ds = {};
+    if (GetObjectW(hbmp, sizeof(ds), &ds) == 0) return;
+    int w = ds.dsBm.bmWidth;
+    int h = ds.dsBm.bmHeight;
+    if (h < 0) h = -h;
+    if (ds.dsBm.bmBitsPixel != 32 || w < 100 || h < 20 || w > 4096 || h > 2048) return;
+
+    COLORREF bg = GetSysColor(COLOR_BTNFACE);
+    int bgR = GetRValue(bg), bgG = GetGValue(bg), bgB = GetBValue(bg);
+    if (CalcLum(bg) >= 96) return;
+
+    BYTE* pixels = (BYTE*)ds.dsBm.bmBits;
+    BYTE* ownedBuf = nullptr;
+    BITMAPINFOHEADER bmi = {};
+    HDC hdcScreen = nullptr;
+
+    if (!pixels) {
+        size_t bytes = (size_t)w * (size_t)h * 4;
+        ownedBuf = (BYTE*)HeapAlloc(GetProcessHeap(), 0, bytes);
+        if (!ownedBuf) return;
+        bmi.biSize = sizeof(bmi);
+        bmi.biWidth = w;
+        bmi.biHeight = -h;
+        bmi.biPlanes = 1;
+        bmi.biBitCount = 32;
+        bmi.biCompression = BI_RGB;
+        hdcScreen = GetDC(nullptr);
+        if (!hdcScreen || GetDIBits(hdcScreen, hbmp, 0, (UINT)h, ownedBuf, (BITMAPINFO*)&bmi, DIB_RGB_COLORS) == 0) {
+            if (hdcScreen) ReleaseDC(nullptr, hdcScreen);
+            HeapFree(GetProcessHeap(), 0, ownedBuf);
+            return;
+        }
+        pixels = ownedBuf;
+    }
+
+    int stride = ownedBuf ? (w * 4) : ds.dsBm.bmWidthBytes;
+    if (stride < w * 4) {
+        if (hdcScreen) ReleaseDC(nullptr, hdcScreen);
+        if (ownedBuf) HeapFree(GetProcessHeap(), 0, ownedBuf);
+        return;
+    }
+
+    // Check corner pixel (0,0) for alpha==0 light-matted background (e.g. #F0F0F0 or #FFFFFF)
+    BYTE oldB = pixels[0], oldG = pixels[1], oldR = pixels[2], oldA = pixels[3];
+    if (oldA == 0 && oldR >= 200 && oldG >= 200 && oldB >= 200 && CalcSat(RGB(oldR, oldG, oldB)) <= 24) {
+        int dB = bgB - (int)oldB;
+        int dG = bgG - (int)oldG;
+        int dR = bgR - (int)oldR;
+        for (int y = 0; y < h; y++) {
+            BYTE* row = pixels + (size_t)y * (size_t)stride;
+            for (int x = 0; x < w; x++) {
+                BYTE* p = row + (size_t)x * 4;
+                int a = p[3];
+                if (a < 255) {
+                    int invA = 255 - a;
+                    p[0] = ClampByte((int)p[0] + (dB * invA) / 255);
+                    p[1] = ClampByte((int)p[1] + (dG * invA) / 255);
+                    p[2] = ClampByte((int)p[2] + (dR * invA) / 255);
+                }
+            }
+        }
+        if (ownedBuf && hdcScreen) {
+            SetDIBits(hdcScreen, hbmp, 0, (UINT)h, ownedBuf, (BITMAPINFO*)&bmi, DIB_RGB_COLORS);
+        }
+    }
+
+    if (hdcScreen) ReleaseDC(nullptr, hdcScreen);
+    if (ownedBuf) HeapFree(GetProcessHeap(), 0, ownedBuf);
+}
+
+static HANDLE WINAPI BrandingLoadImage_Hook(PCWSTR pszModule, UINT uID, UINT uType, int cx, int cy, UINT fuLoad) {
+    HANDLE h = BrandingLoadImage_Orig(pszModule, uID, uType, cx, cy, fuLoad);
+    if (h && uType == IMAGE_BITMAP) {
+        RematteLightBrandingBitmap((HBITMAP)h);
+    }
+    return h;
+}
+
+static HBITMAP WINAPI BrandingLoadBitmap_Hook(PCWSTR pszModule, UINT uID) {
+    HBITMAP h = BrandingLoadBitmap_Orig(pszModule, uID);
+    if (h) {
+        RematteLightBrandingBitmap(h);
+    }
+    return h;
+}
+
+static void TryHookWinbrand(HMODULE hWinbrand, bool applyNow) {
+    if (!hWinbrand) return;
+    if (InterlockedCompareExchange(&g_winbrandHooked, 1, 0) != 0) return;
+    bool hooked = false;
+    if (auto p = GetProcAddress(hWinbrand, "BrandingLoadImage")) {
+        if (Wh_SetFunctionHook((void*)p, (void*)BrandingLoadImage_Hook, (void**)&BrandingLoadImage_Orig)) hooked = true;
+    }
+    if (auto p = GetProcAddress(hWinbrand, "BrandingLoadBitmap")) {
+        if (Wh_SetFunctionHook((void*)p, (void*)BrandingLoadBitmap_Hook, (void**)&BrandingLoadBitmap_Orig)) hooked = true;
+    }
+    if (applyNow && hooked) {
+        Wh_ApplyHookOperations();
+    }
+}
+
+static HMODULE WINAPI LoadLibraryExW_Hook(LPCWSTR lpLibFileName, HANDLE hFile, DWORD dwFlags) {
+    HMODULE h = LoadLibraryExW_Orig(lpLibFileName, hFile, dwFlags);
+    if (h && !g_winbrandHooked) {
+        if (HMODULE wb = GetModuleHandleW(L"winbrand.dll")) {
+            TryHookWinbrand(wb, true);
+        }
+    }
+    return h;
+}
+
 BOOL Wh_ModInit() {
     wchar_t modPath[MAX_PATH] = {};
     if (GetModuleFileNameW(nullptr, modPath, MAX_PATH)) {
@@ -614,8 +876,14 @@ BOOL Wh_ModInit() {
         if (auto p = GetProcAddress(u32, "DrawTextW")) {
             Wh_SetFunctionHook((void*)p, (void*)DrawTextW_Hook, (void**)&DrawTextW_Orig);
         }
+        if (auto p = GetProcAddress(u32, "DrawTextA")) {
+            Wh_SetFunctionHook((void*)p, (void*)DrawTextA_Hook, (void**)&DrawTextA_Orig);
+        }
         if (auto p = GetProcAddress(u32, "DrawTextExW")) {
             Wh_SetFunctionHook((void*)p, (void*)DrawTextExW_Hook, (void**)&DrawTextExW_Orig);
+        }
+        if (auto p = GetProcAddress(u32, "DrawTextExA")) {
+            Wh_SetFunctionHook((void*)p, (void*)DrawTextExA_Hook, (void**)&DrawTextExA_Orig);
         }
         if (auto p = GetProcAddress(u32, "DrawStateW")) {
             Wh_SetFunctionHook((void*)p, (void*)DrawStateW_Hook, (void**)&DrawStateW_Orig);
@@ -628,8 +896,14 @@ BOOL Wh_ModInit() {
         if (auto p = GetProcAddress(gdi, "ExtTextOutW")) {
             Wh_SetFunctionHook((void*)p, (void*)ExtTextOutW_Hook, (void**)&ExtTextOutW_Orig);
         }
+        if (auto p = GetProcAddress(gdi, "ExtTextOutA")) {
+            Wh_SetFunctionHook((void*)p, (void*)ExtTextOutA_Hook, (void**)&ExtTextOutA_Orig);
+        }
         if (auto p = GetProcAddress(gdi, "TextOutW")) {
             Wh_SetFunctionHook((void*)p, (void*)TextOutW_Hook, (void**)&TextOutW_Orig);
+        }
+        if (auto p = GetProcAddress(gdi, "TextOutA")) {
+            Wh_SetFunctionHook((void*)p, (void*)TextOutA_Hook, (void**)&TextOutA_Orig);
         }
     }
     if (ux) {
@@ -638,6 +912,12 @@ BOOL Wh_ModInit() {
         }
         if (auto p = GetProcAddress(ux, "DrawThemeBackgroundEx")) {
             Wh_SetFunctionHook((void*)p, (void*)DrawThemeBackgroundEx_Hook, (void**)&DrawThemeBackgroundEx_Orig);
+        }
+        if (auto p = GetProcAddress(ux, "DrawThemeText")) {
+            Wh_SetFunctionHook((void*)p, (void*)DrawThemeText_Hook, (void**)&DrawThemeText_Orig);
+        }
+        if (auto p = GetProcAddress(ux, "DrawThemeTextEx")) {
+            Wh_SetFunctionHook((void*)p, (void*)DrawThemeTextEx_Hook, (void**)&DrawThemeTextEx_Orig);
         }
         if (g_isExplorerProcess) {
             HMODULE dwm = GetModuleHandleW(L"dwmapi.dll");
@@ -656,7 +936,26 @@ BOOL Wh_ModInit() {
             }
         }
     }
-    Wh_Log(L"Rectify11 Dialog, Menu, Installer & NavPane Mica Fix v1.4.0 initialized.");
+
+    // Hook winbrand.dll immediately if already loaded (or preload in explorer.exe so shutdownux.dll
+    // static/COM loading can never bypass the hook), else lazily on any LoadLibraryExW
+    HMODULE wb = GetModuleHandleW(L"winbrand.dll");
+    if (!wb && g_isExplorerProcess) {
+        wb = LoadLibraryExW(L"winbrand.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    }
+    if (wb) {
+        TryHookWinbrand(wb, false);
+    } else {
+        HMODULE kb = GetModuleHandleW(L"kernelbase.dll");
+        if (!kb) kb = GetModuleHandleW(L"kernel32.dll");
+        if (kb) {
+            if (auto p = GetProcAddress(kb, "LoadLibraryExW")) {
+                Wh_SetFunctionHook((void*)p, (void*)LoadLibraryExW_Hook, (void**)&LoadLibraryExW_Orig);
+            }
+        }
+    }
+
+    Wh_Log(L"Rectify11 Dialog, Menu, Installer, NavPane Mica & Branding Fix v1.5.0 initialized.");
     return TRUE;
 }
 

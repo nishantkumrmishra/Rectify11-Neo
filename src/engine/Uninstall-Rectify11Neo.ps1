@@ -1,8 +1,10 @@
 ﻿<#
 .SYNOPSIS
     Rectify11 Neo — Thorough 1-Click Uninstaller & Stock Windows 11 Restorer.
-    Cleanly stops and deletes all portable tools, custom themes, helper DLLs, fonts,
-    cursors, wallpapers, shortcuts, registry tweaks, and restores exact stock Windows 11 defaults.
+    Cleanly removes all Rectify11 Neo runtime files, portable tools, custom themes,
+    helper DLLs, installed fonts (Manrope & BackIcons), cursors, wallpapers, shortcuts,
+    and registry tweaks, and restores stock Windows 11 Light Mode, Bloom wallpaper,
+    default cursors, and Segoe UI typography.
 #>
 [CmdletBinding()]
 param([switch]$UninstallApps)
@@ -17,6 +19,69 @@ Start-Transcript -Path $LogFile -Force | Out-Null
 
 function Write-Status([string]$msg) {
     Write-Output "[STATUS] $msg"
+}
+
+function Initialize-NativeHelpers {
+    if ('R11UninstallNative' -as [type]) { return }
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+[ComImport, Guid("0646EBBE-C1B7-4045-8FD0-FFD65D3FC792"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IR11ThemeManager {
+    [PreserveSig] int get_CurrentTheme(out IntPtr theme);
+    [PreserveSig] int ApplyTheme([MarshalAs(UnmanagedType.BStr)] string bstrThemePath);
+}
+
+public static class R11UninstallNative {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, UIntPtr wParam, string lParam, uint flags, uint timeout, out UIntPtr res);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern bool SystemParametersInfo(uint uiAction, uint uiParam, string pvParam, uint fWinIni);
+
+    [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
+    public static extern bool SystemParametersInfoPtr(uint uiAction, uint uiParam, IntPtr pvParam, uint fWinIni);
+
+    public static int ApplyThemeSilent(string themePath) {
+        int hr = unchecked((int)0x80004005);
+        var t = new Thread(() => {
+            object obj = null;
+            try {
+                var comType = Type.GetTypeFromCLSID(new Guid("C04B329E-5823-4415-9C93-BA44688947B0"));
+                if (comType == null) return;
+                obj = Activator.CreateInstance(comType);
+                var mgr = obj as IR11ThemeManager;
+                if (mgr != null) hr = mgr.ApplyTheme(themePath);
+            } catch (COMException cex) {
+                hr = cex.ErrorCode;
+            } catch {
+                hr = unchecked((int)0x80004005);
+            } finally {
+                if (obj != null) { try { Marshal.ReleaseComObject(obj); } catch {} }
+            }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.IsBackground = true;
+        t.Start();
+        t.Join(12000);
+        return hr;
+    }
+
+    public static void SetWallpaperAndNotify(string wallpaperPath) {
+        if (!string.IsNullOrEmpty(wallpaperPath)) {
+            SystemParametersInfo(0x0014 /* SPI_SETDESKWALLPAPER */, 0, wallpaperPath, 3);
+        }
+        UIntPtr res;
+        SendMessageTimeout((IntPtr)0xFFFF, 0x001A /* WM_SETTINGCHANGE */, UIntPtr.Zero, "ImmersiveColorSet", 2, 2000, out res);
+    }
+
+    public static void ReloadCursors() {
+        SystemParametersInfoPtr(0x0057 /* SPI_SETCURSORS */, 0, IntPtr.Zero, 3);
+    }
+}
+'@
 }
 
 function Restore-StockWin11Colors {
@@ -39,6 +104,120 @@ function Restore-StockWin11Colors {
     Write-Output '[OK] Restored stock Windows 11 Control Panel\Colors.'
 }
 
+function Restore-StockWin11Cursors {
+    $curKey = 'HKCU:\Control Panel\Cursors'
+    $cursorValues = @(
+        'Arrow', 'Help', 'AppStarting', 'Wait', 'Crosshair', 'IBeam', 'NWPen',
+        'No', 'SizeNS', 'SizeWE', 'SizeNWSE', 'SizeNESW', 'SizeAll', 'UpArrow',
+        'Hand', 'Person', 'Pin'
+    )
+    $props = Get-ItemProperty -Path $curKey -ErrorAction SilentlyContinue
+    $hasRectified = $false
+    if ($props) {
+        if (([string]$props.'(default)') -match 'Rectified') { $hasRectified = $true }
+        foreach ($cv in $cursorValues) {
+            if (([string]$props.$cv) -match 'Rectified') { $hasRectified = $true; break }
+        }
+    }
+
+    if ($hasRectified) {
+        Set-ItemProperty -Path $curKey -Name '(default)'     -Value '' -Force -ErrorAction SilentlyContinue
+        Set-ItemProperty -Path $curKey -Name 'Scheme Source' -Value 0  -Type DWord -Force -ErrorAction SilentlyContinue
+        foreach ($cv in $cursorValues) {
+            Set-ItemProperty -Path $curKey -Name $cv -Value '' -Force -ErrorAction SilentlyContinue
+        }
+        try {
+            Initialize-NativeHelpers
+            [R11UninstallNative]::ReloadCursors()
+        } catch {}
+        Write-Output '[OK] Cleared all 17 Rectify11 cursor entries and reloaded stock Windows 11 cursors.'
+    } else {
+        Write-Output '[OK] Cursor scheme is already stock Windows 11.'
+    }
+}
+
+function Restore-StockWin11LightMode {
+    $pKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+    New-Item -Path $pKey -Force | Out-Null
+    Set-ItemProperty -Path $pKey -Name 'AppsUseLightTheme'    -Value 1 -Type DWord -Force
+    Set-ItemProperty -Path $pKey -Name 'SystemUsesLightTheme' -Value 1 -Type DWord -Force
+
+    # Remove stale Windows wallpaper cache so deleted dark img19.png cannot linger after uninstall
+    $themesCache = Join-Path $env:APPDATA 'Microsoft\Windows\Themes'
+    Remove-Item (Join-Path $themesCache 'TranscodedWallpaper') -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $themesCache 'CachedFiles\*') -Force -ErrorAction SilentlyContinue
+
+    try {
+        Initialize-NativeHelpers
+
+        $stockAero = 'C:\Windows\Resources\Themes\aero.theme'
+        if (Test-Path $stockAero) {
+            $hr = [R11UninstallNative]::ApplyThemeSilent($stockAero)
+            if ($hr -ne 0) {
+                Start-Process $stockAero
+                Start-Sleep -Seconds 3
+                Stop-Process -Name 'SystemSettings' -Force -ErrorAction SilentlyContinue
+            }
+        }
+
+        # Re-enforce Light Mode + stock Windows 11 Light Bloom wallpaper and notify all windows
+        Set-ItemProperty -Path $pKey -Name 'AppsUseLightTheme'    -Value 1 -Type DWord -Force
+        Set-ItemProperty -Path $pKey -Name 'SystemUsesLightTheme' -Value 1 -Type DWord -Force
+        $stockWall = 'C:\Windows\Web\Wallpaper\Windows\img0.jpg'
+        if (-not (Test-Path $stockWall)) { $stockWall = '' }
+        [R11UninstallNative]::SetWallpaperAndNotify($stockWall)
+        Write-Output '[OK] Restored stock Windows 11 Light Mode (aero.theme) and default Bloom wallpaper.'
+    } catch {
+        Write-Output "[WARN] Silent aero.theme apply fallback: $($_.Exception.Message)"
+        if (Test-Path 'C:\Windows\Resources\Themes\aero.theme') {
+            Start-Process 'C:\Windows\Resources\Themes\aero.theme'
+            Start-Sleep -Seconds 3
+            Stop-Process -Name 'SystemSettings' -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+function Remove-Rectify11Fonts {
+    $fontsReg = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts'
+    $fontNames = @(
+        'BackIcons (TrueType)',
+        'Manrope ExtraLight (TrueType)',
+        'Manrope Light (TrueType)',
+        'Manrope Regular (TrueType)',
+        'Manrope Medium (TrueType)',
+        'Manrope SemiBold (TrueType)',
+        'Manrope Bold (TrueType)',
+        'Manrope ExtraBold (TrueType)',
+        'Inter Light (TrueType)',
+        'Inter Regular (TrueType)',
+        'Inter Medium (TrueType)',
+        'Inter SemiBold (TrueType)',
+        'Inter Bold (TrueType)'
+    )
+    foreach ($fn in $fontNames) {
+        Remove-ItemProperty -Path $fontsReg -Name $fn -ErrorAction SilentlyContinue
+    }
+
+    $lockedAny = $false
+    foreach ($file in @(
+        'BackIcons.ttf',
+        'Manrope-ExtraLight.ttf', 'Manrope-Light.ttf', 'Manrope-Regular.ttf', 'Manrope-Medium.ttf', 'Manrope-SemiBold.ttf', 'Manrope-Bold.ttf', 'Manrope-ExtraBold.ttf',
+        'Inter-Light.ttf', 'Inter-Regular.ttf', 'Inter-Medium.ttf', 'Inter-SemiBold.ttf', 'Inter-Bold.ttf'
+    )) {
+        $fp = Join-Path 'C:\Windows\Fonts' $file
+        if (Test-Path $fp) {
+            Remove-Item $fp -Force -ErrorAction SilentlyContinue
+            if (Test-Path $fp) { $lockedAny = $true }
+        }
+    }
+    if ($lockedAny) {
+        Write-Output '[OK] Unregistered bundled fonts (in-use font files queued for pre-logon deletion).'
+    } else {
+        Write-Output '[OK] Removed bundled Manrope, Inter & BackIcons fonts cleanly.'
+    }
+    return $lockedAny
+}
+
 function Remove-DirectoryReliable([string]$path) {
     if (-not (Test-Path $path)) { return }
     for ($i = 0; $i -lt 5; $i++) {
@@ -48,39 +227,70 @@ function Remove-DirectoryReliable([string]$path) {
     }
 }
 
+function Register-PostRebootCleanupTask([string]$userLocalAppData) {
+    $cleanupCmd = 'C:\Windows\Temp\Rectify11Neo-Cleanup.cmd'
+    $expCache   = Join-Path $userLocalAppData 'Microsoft\Windows\Explorer'
+    $whLocal    = Join-Path $userLocalAppData 'WindhawkR11'
+    $cmdBody = @"
+@echo off
+rd /s /q "C:\ProgramData\Rectify11Neo" >nul 2>&1
+rd /s /q "$whLocal" >nul 2>&1
+del /f /q "C:\Windows\System32\duires.dll" >nul 2>&1
+del /f /q "C:\Windows\SysWOW64\duires.dll" >nul 2>&1
+del /f /q "C:\Windows\System32\ImmersiveFontHandler.dll" >nul 2>&1
+del /f /q "C:\Windows\SysWOW64\ImmersiveFontHandler.dll" >nul 2>&1
+del /f /q "C:\Windows\System32\twinuifonts.dll" >nul 2>&1
+del /f /q "C:\Windows\SysWOW64\twinuifonts.dll" >nul 2>&1
+del /f /q "C:\Windows\Fonts\BackIcons.ttf" >nul 2>&1
+del /f /q "C:\Windows\Fonts\Manrope-*.ttf" >nul 2>&1
+del /f /q "C:\Windows\Fonts\Inter-*.ttf" >nul 2>&1
+del /f /q "$expCache\iconcache*.db" >nul 2>&1
+del /f /q "$expCache\thumbcache*.db" >nul 2>&1
+schtasks /Delete /TN "Rectify11Neo-Cleanup" /F >nul 2>&1
+del /f /q "%~f0" >nul 2>&1
+"@
+    Set-Content -Path $cleanupCmd -Value $cmdBody -Encoding ASCII
+    $action    = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c `"$cleanupCmd`""
+    $trigger   = New-ScheduledTaskTrigger -AtStartup
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    $settings  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
+    Register-ScheduledTask -TaskName 'Rectify11Neo-Cleanup' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+    Write-Output '[OK] Scheduled silent pre-logon cleanup task (Rectify11Neo-Cleanup) for next reboot.'
+}
+
 try {
-    # 1. Stop Portable Windhawk & Remove Scheduled Task
-    Write-Status 'Stopping Portable Windhawk & removing startup task...'
-    $pWhExe = Join-Path $NeoDataRoot 'Windhawk\windhawk.exe'
-    if (Test-Path $pWhExe) {
-        Start-Process $pWhExe -ArgumentList '-exit -wait' -Wait -ErrorAction SilentlyContinue
-    }
-    Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue | Where-Object {
-        $_.Path -and ($_.Path -like "$NeoDataRoot*")
-    } | Stop-Process -Force -ErrorAction SilentlyContinue
+    # 1. Disable Portable Windhawk Startup Safely (NEVER live-unload windhawk.dll mid-session!)
+    # Calling 'windhawk.exe -exit' or killing windhawk.exe while windhawk.dll is injected into
+    # active processes triggers a 0xC0000005 unload crash on Windows 11 26300+, killing both
+    # this script and desktop shell processes. Disabling startup + deferring Windhawk folder
+    # deletion to a pre-logon SYSTEM startup task prevents all crashes and black screens.
+    Write-Status 'Disabling Portable Windhawk & removing startup tasks...'
     Unregister-ScheduledTask -TaskName 'Rectify11Neo-Windhawk' -Confirm:$false -ErrorAction SilentlyContinue
+    Unregister-ScheduledTask -TaskName 'Rectify11Neo-ApplyTheme' -Confirm:$false -ErrorAction SilentlyContinue
     Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'Rectify11NeoApplyTheme' -ErrorAction SilentlyContinue
-    Write-Output '[OK] Portable Windhawk stopped and task removed.'
+
+    $whRunning = [bool](Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue)
+    if ($whRunning) {
+        Write-Output '[OK] Disabled Windhawk logon task (deferring locked Windhawk folder cleanup to reboot so no apps crash).'
+    } else {
+        Write-Output '[OK] Windhawk is not running; startup tasks removed.'
+    }
 
     # 2. Unregister Portable Nilesoft Shell
     Write-Status 'Unregistering Portable Nilesoft Shell...'
     $pShellExe = Join-Path $NeoDataRoot 'Shell\shell.exe'
     if (Test-Path $pShellExe) {
-        Start-Process $pShellExe -ArgumentList '-u -s' -Wait -ErrorAction SilentlyContinue
+        Start-Process $pShellExe -ArgumentList '-u -s' -WindowStyle Hidden -Wait -ErrorAction SilentlyContinue
         Write-Output '[OK] Unregistered Portable Nilesoft Shell.'
     }
 
-    # 3. Revert to Stock Windows 11 Dark Theme & Stock System Colors
-    Write-Status 'Restoring stock Windows 11 theme & colors...'
-    if (Test-Path 'C:\Windows\Resources\Themes\dark.theme') {
-        Start-Process 'C:\Windows\Resources\Themes\dark.theme'
-        Start-Sleep -Seconds 3
-        Stop-Process -Name 'SystemSettings' -Force -ErrorAction SilentlyContinue
-    }
+    # 3. Revert to Stock Windows 11 Light Theme (aero.theme), Default Bloom Wallpaper & Stock Colors
+    Write-Status 'Restoring stock Windows 11 Light theme, wallpaper & colors...'
+    Restore-StockWin11LightMode
     Restore-StockWin11Colors
 
-    # 4. Restore Stock Segoe UI Typography, FontSubstitutes, Cursors & MMC Settings
-    Write-Status 'Restoring Segoe UI font, cursors & registry settings...'
+    # 4. Restore Stock Segoe UI Typography, Cursors, FontSubstitutes & MMC Settings
+    Write-Status 'Restoring Segoe UI font, stock cursors & registry settings...'
     $fontScript = Join-Path $PSScriptRoot 'Set-SystemFont.ps1'
     if (Test-Path $fontScript) {
         & $fontScript -FontPreset SegoeUI
@@ -90,31 +300,37 @@ try {
     Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\SideBySide' -Name 'PreferExternalManifest' -Value 0 -Type DWord -Force
     Remove-Item 'C:\Windows\System32\mmc.exe.manifest' -Force -ErrorAction SilentlyContinue
     Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers' -Name 'C:\Windows\System32\mmc.exe' -ErrorAction SilentlyContinue
+    Restore-StockWin11Cursors
 
-    # Reset cursor scheme if currently pointing at WindowsRectified
-    $curKey = 'HKCU:\Control Panel\Cursors'
-    $curVal = (Get-ItemProperty $curKey -ErrorAction SilentlyContinue).'(default)'
-    if ($curVal -match 'Rectified') {
-        Set-ItemProperty -Path $curKey -Name '(default)' -Value '' -Force -ErrorAction SilentlyContinue
-        Set-ItemProperty -Path $curKey -Name 'Scheme Source' -Value 0 -Type DWord -Force -ErrorAction SilentlyContinue
-    }
-
-    # 5. Stop Explorer to Unlock DLLs & Delete All Rectify11 Neo Files
-    Write-Status 'Removing Rectify11 Neo runtime, themes, cursors & wallpaper...'
+    # 5. Remove Rectify11 Neo Files, Fonts, Themes, Cursors, Shortcuts & Registry Entries
+    Write-Status 'Removing Rectify11 Neo runtime, fonts, themes, cursors & wallpaper...'
     Stop-Process -Name 'MicaForEveryone.App' -Force -ErrorAction SilentlyContinue
-    Stop-Process -Name 'explorer' -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Seconds 2
+    Stop-Process -Name 'Rectify11-Neo-ControlCenter' -Force -ErrorAction SilentlyContinue
 
-    Remove-DirectoryReliable $NeoDataRoot
-    Remove-DirectoryReliable (Join-Path $env:LOCALAPPDATA 'WindhawkR11')
+    $needsPreLogonCleanup = $whRunning
+    if (-not $whRunning) {
+        Stop-Process -Name 'explorer' -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 2
+        Remove-DirectoryReliable $NeoDataRoot
+        Remove-DirectoryReliable (Join-Path $env:LOCALAPPDATA 'WindhawkR11')
+        if (Test-Path $NeoDataRoot) { $needsPreLogonCleanup = $true }
+    } else {
+        foreach ($sub in @('Icons', 'Scripts', 'Rectify11-Neo-ControlCenter.exe', 'AppIcon.ico', 'ApplyPendingTheme.ps1')) {
+            Remove-Item (Join-Path $NeoDataRoot $sub) -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
 
     foreach ($dll in @('duires.dll', 'ImmersiveFontHandler.dll', 'twinuifonts.dll')) {
-        Remove-Item "C:\Windows\System32\$dll" -Force -ErrorAction SilentlyContinue
-        Remove-Item "C:\Windows\SysWOW64\$dll" -Force -ErrorAction SilentlyContinue
+        foreach ($dir in @('C:\Windows\System32', 'C:\Windows\SysWOW64')) {
+            $dp = Join-Path $dir $dll
+            if (Test-Path $dp) {
+                Remove-Item $dp -Force -ErrorAction SilentlyContinue
+                if (Test-Path $dp) { $needsPreLogonCleanup = $true }
+            }
+        }
     }
 
-    Remove-Item 'C:\Windows\Fonts\BackIcons.ttf' -Force -ErrorAction SilentlyContinue
-    Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts' -Name 'BackIcons (TrueType)' -ErrorAction SilentlyContinue
+    if (Remove-Rectify11Fonts) { $needsPreLogonCleanup = $true }
 
     foreach ($td in @('Rectified', 'RectifiedLegacy')) {
         Remove-DirectoryReliable "C:\Windows\Resources\Themes\$td"
@@ -128,7 +344,19 @@ try {
     Remove-DirectoryReliable 'C:\Windows\Web\Wallpaper\Rectified'
     Remove-Item (Join-Path ([Environment]::GetFolderPath('Startup')) 'MicaForEveryone.lnk') -Force -ErrorAction SilentlyContinue
     Remove-Item (Join-Path ([Environment]::GetFolderPath('Startup')) 'AccentColorizer.lnk') -Force -ErrorAction SilentlyContinue
-    Write-Output '[OK] Removed all Rectify11 Neo files, themes, helper DLLs, cursors & wallpaper.'
+    Remove-Item 'C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Rectify11 Neo Control Center.lnk' -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Control Center.lnk') -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Rectify11 Neo Control Center.lnk') -Force -ErrorAction SilentlyContinue
+
+    $ccGuid = '{8F4B9A21-3C7D-4E5A-9B12-6D1E4F8C1101}'
+    Remove-Item "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ControlPanel\NameSpace\$ccGuid" -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item "HKLM:\SOFTWARE\Classes\CLSID\$ccGuid" -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item 'HKCU:\Software\Rectify11Neo' -Recurse -Force -ErrorAction SilentlyContinue
+
+    if ($needsPreLogonCleanup) {
+        Register-PostRebootCleanupTask $env:LOCALAPPDATA
+    }
+    Write-Output '[OK] Removed all Rectify11 Neo files, Control Center, themes, helper DLLs, fonts, cursors & wallpaper.'
 
     # 6. Optional: Uninstall MicaForEveryone & SecureUxTheme 4.0
     if ($UninstallApps) {
@@ -142,15 +370,19 @@ try {
         }
     }
 
-    # 7. Clear Icon Cache & Restart Explorer
-    Write-Status 'Clearing icon cache & restarting Explorer...'
-    $expCache = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer'
-    Get-ChildItem $expCache -Filter 'iconcache*.db' -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    Get-ChildItem $expCache -Filter 'thumbcache*.db' -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    Start-Process 'explorer.exe'
+    # 7. Clear Icon Cache & Restart Explorer (only if Explorer was stopped)
+    if (-not $whRunning) {
+        Write-Status 'Clearing icon cache & restarting Explorer...'
+        $expCache = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer'
+        Get-ChildItem $expCache -Filter 'iconcache*.db' -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        Get-ChildItem $expCache -Filter 'thumbcache*.db' -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        Start-Process 'explorer.exe'
+    } else {
+        Write-Status 'Finalizing uninstall (restart required to complete cleanup)...'
+    }
 
     Write-Status 'Stock Windows 11 restored.'
-    Write-Output '[DONE] Rectify11 Neo uninstalled cleanly. Reboot recommended.'
+    Write-Output '[DONE] Rectify11 Neo uninstalled cleanly. Restart your PC to complete cleanup.'
 }
 finally {
     Stop-Transcript | Out-Null

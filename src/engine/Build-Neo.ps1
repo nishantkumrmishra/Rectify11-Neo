@@ -32,6 +32,30 @@ $argsList = @(
 if (Test-Path $icon)    { $argsList += "/win32icon:$icon" }
 if (Test-Path $logoPng) { $argsList += "/resource:$logoPng,logo.png" }
 
+# Package the Manrope and Inter faces as WPF resources so Control Center can preview them offline.
+$manropeDir = Join-Path $root 'payload\Fonts\Manrope'
+$interDir   = Join-Path $root 'payload\Fonts\Inter'
+$fontResources = Join-Path $buildDir 'Rectify11-Neo-Stub.g.resources'
+$fontWriter = New-Object System.Resources.ResourceWriter $fontResources
+try {
+    foreach ($weight in @('Regular', 'Medium', 'SemiBold')) {
+        $font = Get-Item -LiteralPath (Join-Path $manropeDir "Manrope-$weight.ttf")
+        $fontStream = [System.IO.File]::OpenRead($font.FullName)
+        $fontWriter.AddResource("fonts/$($font.Name.ToLowerInvariant())", $fontStream, $true)
+    }
+    foreach ($weight in @('Regular', 'Medium', 'SemiBold')) {
+        $interPath = Join-Path $interDir "Inter-$weight.ttf"
+        if (Test-Path $interPath) {
+            $font = Get-Item -LiteralPath $interPath
+            $fontStream = [System.IO.File]::OpenRead($font.FullName)
+            $fontWriter.AddResource("fonts/$($font.Name.ToLowerInvariant())", $fontStream, $true)
+        }
+    }
+} finally {
+    $fontWriter.Dispose()
+}
+$argsList += "/resource:$fontResources,Rectify11-Neo-Stub.g.resources"
+
 $csFiles = Get-ChildItem $uiDir -Filter '*.cs' | Select-Object -ExpandProperty FullName
 $argsList += $csFiles
 

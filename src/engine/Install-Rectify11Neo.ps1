@@ -11,12 +11,14 @@ param(
     [switch]$InstallMicaForEveryone,
     [switch]$InstallNilesoftShell,
     [switch]$InstallExtras,
+    [switch]$EnableDarkTitlebars,
     [switch]$EnableTranslucentTaskbar,
     [switch]$StageCompanionMods,
     [switch]$CleanContextMenu,
+    [switch]$CreateDesktopShortcut,
     [ValidateSet('Rectify11NeoDark', 'Rectify11NeoRedux', 'None')]
     [string]$ApplyTheme = 'Rectify11NeoDark',
-    [ValidateSet('Manrope', 'SegoeUI', 'KeepCurrent')]
+    [ValidateSet('Manrope', 'Inter', 'SegoeUI', 'KeepCurrent')]
     [string]$SystemFont = 'Manrope',
     [switch]$InstallAll,
     [switch]$NoRestartExplorer
@@ -25,8 +27,8 @@ param(
 $ErrorActionPreference = 'Continue'
 
 $anySelected = $CreateRestorePoint -or $InstallSecureUxTheme -or $InstallThemes -or $InstallWindhawkAndIcons -or
-               $InstallMicaForEveryone -or $InstallNilesoftShell -or $InstallExtras -or $EnableTranslucentTaskbar -or
-               $StageCompanionMods -or $CleanContextMenu
+               $InstallMicaForEveryone -or $InstallNilesoftShell -or $InstallExtras -or $EnableDarkTitlebars -or
+               $EnableTranslucentTaskbar -or $StageCompanionMods -or $CleanContextMenu -or $CreateDesktopShortcut
 if ($InstallAll -or -not $anySelected) {
     $CreateRestorePoint       = $true
     $InstallSecureUxTheme     = $true
@@ -35,9 +37,11 @@ if ($InstallAll -or -not $anySelected) {
     $InstallMicaForEveryone   = $true
     $InstallNilesoftShell     = $true
     $InstallExtras            = $true
+    $EnableDarkTitlebars      = $true
     $EnableTranslucentTaskbar = $true
     $StageCompanionMods       = $true
     $CleanContextMenu         = $true
+    $CreateDesktopShortcut    = $true
 }
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -91,6 +95,34 @@ function Apply-SmoothDarkSysColors {
     Write-Output '[OK] Applied smooth #202020 dark Win32 system colors.'
 }
 
+function Enable-WindowsDarkMode([string]$wallpaperPath) {
+    $pKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+    New-Item -Path $pKey -Force | Out-Null
+    Set-ItemProperty -Path $pKey -Name 'AppsUseLightTheme'    -Value 0 -Type DWord -Force
+    Set-ItemProperty -Path $pKey -Name 'SystemUsesLightTheme' -Value 0 -Type DWord -Force
+    Set-ItemProperty -Path $pKey -Name 'EnableTransparency'   -Value 1 -Type DWord -Force
+    try {
+        if (-not ('R11NativeNotify' -as [type])) {
+            Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class R11NativeNotify {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint msg, UIntPtr wParam, string lParam, uint flags, uint timeout, out UIntPtr res);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern bool SystemParametersInfo(uint uiAction, uint uiParam, string pvParam, uint fWinIni);
+}
+'@
+        }
+        $outRes = [UIntPtr]::Zero
+        [R11NativeNotify]::SendMessageTimeout([IntPtr]0xFFFF, 0x001A, [UIntPtr]::Zero, 'ImmersiveColorSet', 2, 2000, [ref]$outRes) | Out-Null
+        if ($wallpaperPath -and (Test-Path $wallpaperPath)) {
+            [R11NativeNotify]::SystemParametersInfo(0x0014, 0, $wallpaperPath, 3) | Out-Null
+        }
+    } catch {}
+    Write-Output '[OK] Switched Windows to Dark Mode (AppsUseLightTheme=0, SystemUsesLightTheme=0).'
+}
+
 function Register-PortableWindhawkTask([string]$whExePath) {
     $taskName  = 'Rectify11Neo-Windhawk'
     $action    = New-ScheduledTaskAction -Execute $whExePath -Argument '-tray-only' -WorkingDirectory (Split-Path -Parent $whExePath)
@@ -114,6 +146,10 @@ try {
 
     $acLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'AccentColorizer.lnk'
     if (Test-Path $acLnk) { Remove-Item $acLnk -Force -ErrorAction SilentlyContinue; Write-Output '[FIX] Removed AccentColorizer startup entry.' }
+
+    # Clear any pending post-uninstall cleanup task so a fresh install is never wiped on next boot
+    Unregister-ScheduledTask -TaskName 'Rectify11Neo-Cleanup' -Confirm:$false -ErrorAction SilentlyContinue
+    Remove-Item 'C:\Windows\Temp\Rectify11Neo-Cleanup.cmd' -Force -ErrorAction SilentlyContinue
 
     New-Item -ItemType Directory -Path $NeoDataRoot -Force | Out-Null
     $rebootNeeded = $false
@@ -192,22 +228,45 @@ try {
         $portableWhSrc  = Join-Path $PayloadDir 'Portable\Windhawk'
         $hasStdWindhawk = Test-Path 'C:\Program Files\Windhawk\windhawk.exe'
         if ((-not $hasStdWindhawk) -and (Test-Path "$portableWhSrc\windhawk.exe")) {
-            if (Test-Path "$NeoWhDir\windhawk.exe") { Start-Process "$NeoWhDir\windhawk.exe" -ArgumentList '-exit -wait' -Wait -ErrorAction SilentlyContinue }
+            $whAlreadyRunning = [bool](Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue)
             New-Item -ItemType Directory -Path $NeoWhDir -Force | Out-Null
-            Copy-Item "$portableWhSrc\*" -Destination $NeoWhDir -Recurse -Force
+            if ($whAlreadyRunning) {
+                # Never call 'windhawk.exe -exit' mid-session (avoids windhawk.dll live-unload crash on Windows 11 26300+).
+                # Update unlocked config/mod files in place and require a restart to refresh running engine binaries.
+                Copy-Item "$portableWhSrc\*" -Destination $NeoWhDir -Recurse -Force -ErrorAction SilentlyContinue
+                $rebootNeeded = $true
+            } else {
+                Copy-Item "$portableWhSrc\*" -Destination $NeoWhDir -Recurse -Force
+            }
             Get-ChildItem $NeoWhDir -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
 
             $tbIni = Join-Path $NeoWhDir 'AppData\Engine\Mods\windows-11-taskbar-styler.ini'
             if (-not $EnableTranslucentTaskbar -and (Test-Path $tbIni)) {
                 Set-Content $tbIni -Value ((Get-Content $tbIni -Raw) -replace 'Disabled=0', 'Disabled=1') -Encoding Unicode
             }
-            if ($StageCompanionMods -and (Test-Path (Join-Path $PayloadDir 'WindhawkMods'))) {
-                Copy-Item (Join-Path $PayloadDir 'WindhawkMods\*.wh.cpp') "$NeoWhDir\AppData\ModsSource\" -Force
+            $dtIni = Join-Path $NeoWhDir 'AppData\Engine\Mods\local@r11-dark-titlebar.ini'
+            if (-not $EnableDarkTitlebars -and (Test-Path $dtIni)) {
+                Set-Content $dtIni -Value ((Get-Content $dtIni -Raw) -replace 'Disabled=0', 'Disabled=1') -Encoding Unicode
+            }
+            $companionModIds = @('local@r11-mica-textfix', 'local@r11-browser-fix', 'local@r11-listfix')
+            if ($StageCompanionMods) {
+                if (Test-Path (Join-Path $PayloadDir 'WindhawkMods')) {
+                    Copy-Item (Join-Path $PayloadDir 'WindhawkMods\*.wh.cpp') "$NeoWhDir\AppData\ModsSource\" -Force
+                }
+            } else {
+                foreach ($cid in $companionModIds) {
+                    $cIni = Join-Path $NeoWhDir "AppData\Engine\Mods\$cid.ini"
+                    if (Test-Path $cIni) {
+                        Set-Content $cIni -Value ((Get-Content $cIni -Raw) -replace 'Disabled=0', 'Disabled=1') -Encoding Unicode
+                    }
+                }
             }
 
             Register-PortableWindhawkTask "$NeoWhDir\windhawk.exe"
-            Start-Process "$NeoWhDir\windhawk.exe" -ArgumentList '-tray-only' -WorkingDirectory $NeoWhDir
-            Write-Output "[OK] Portable Windhawk deployed & auto-started at $NeoWhDir"
+            if (-not $whAlreadyRunning) {
+                Start-Process "$NeoWhDir\windhawk.exe" -ArgumentList '-tray-only' -WorkingDirectory $NeoWhDir
+            }
+            Write-Output "[OK] Portable Windhawk deployed & configured at $NeoWhDir"
         } elseif ($hasStdWindhawk) {
             Write-Output '[INFO] Existing Standard Windhawk detected — merging all precompiled mods & settings cleanly.'
             $pModsRoot = "$portableWhSrc\AppData\Engine\Mods"
@@ -222,9 +281,19 @@ try {
                     Copy-Item "$portableWhSrc\AppData\ModsSource\*.wh.cpp" 'C:\ProgramData\Windhawk\ModsSource\' -Force -ErrorAction SilentlyContinue
                 }
                 # Import every bundled mod .ini ([Mod] + [Settings]) into HKLM:\SOFTWARE\Windhawk\Engine\Mods\<modId>
+                $companionModIds = @('local@r11-mica-textfix', 'local@r11-browser-fix', 'local@r11-listfix')
+                $dwordKeys = @(
+                    'Disabled', 'SettingsChangeTime', 'disableThumbnails', 'allResourceRedirect',
+                    'explorerFrameContainerHeight', 'clickThroughTaskbar', 'cpanelFix', 'preventSettings',
+                    'enabled', 'fixDarkDialogs', 'fixMsiInstallers', 'fixDisabledEmboss', 'cleanWin32Menus',
+                    'fixExplorerNavPaneMica', 'fixBrandingBanner', 'preserveFileDialogs',
+                    'fixPaleBlueHighlights', 'fixGdiPlusFills'
+                )
                 Get-ChildItem $pModsRoot -Filter '*.ini' | ForEach-Object {
                     $modId = $_.BaseName
                     if ($modId -eq 'windows-11-taskbar-styler' -and (-not $EnableTranslucentTaskbar)) { return }
+                    if ($modId -eq 'local@r11-dark-titlebar' -and (-not $EnableDarkTitlebars)) { return }
+                    if (($modId -in $companionModIds) -and (-not $StageCompanionMods)) { return }
                     $modReg = "HKLM:\SOFTWARE\Windhawk\Engine\Mods\$modId"
                     $setReg = "$modReg\Settings"
                     New-Item -Path $modReg, $setReg -Force | Out-Null
@@ -238,15 +307,15 @@ try {
                         $k = $line.Substring(0, $eq)
                         $v = $line.Substring($eq + 1)
                         $targetKey = if ($section -eq 'Settings') { $setReg } else { $modReg }
-                        if ($k -in @('Disabled', 'SettingsChangeTime', 'disableThumbnails', 'allResourceRedirect', 'explorerFrameContainerHeight', 'clickThroughTaskbar', 'cpanelFix', 'preventSettings') -and ($v -match '^\d+$')) {
+                        if (($k -in $dwordKeys) -and ($v -match '^\d+$')) {
                             Set-ItemProperty -Path $targetKey -Name $k -Value ([int]$v) -Type DWord
                         } else {
                             Set-ItemProperty -Path $targetKey -Name $k -Value $v -Type String
                         }
                     }
                 }
-                Start-Process 'C:\Program Files\Windhawk\windhawk.exe' -ArgumentList '-restart -tray-only' -ErrorAction SilentlyContinue
-                Write-Output '[OK] Merged all Rectify11 Neo mods & settings into Standard Windhawk.'
+                $rebootNeeded = $true
+                Write-Output '[OK] Merged all Rectify11 Neo mods & settings into Standard Windhawk (restart to activate).'
             }
             if ($StageCompanionMods -and (Test-Path (Join-Path $PayloadDir 'WindhawkMods'))) {
                 New-Item -ItemType Directory -Path 'C:\ProgramData\Windhawk\ModsSource' -Force | Out-Null
@@ -266,11 +335,16 @@ try {
             New-Item -ItemType Directory -Path $NeoShellDir -Force | Out-Null
             Copy-Item "$portableShellSrc\*" -Destination $NeoShellDir -Recurse -Force
             Get-ChildItem $NeoShellDir -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
-            Copy-Item (Join-Path $ConfigsDir 'nilesoft\theme.nss') (Join-Path $NeoShellDir 'imports\theme.nss') -Force -ErrorAction SilentlyContinue
+            $nsCfgDir = Join-Path $ConfigsDir 'nilesoft'
+            if (Test-Path "$nsCfgDir\shell.nss")    { Copy-Item "$nsCfgDir\shell.nss"    (Join-Path $NeoShellDir 'shell.nss') -Force }
+            if (Test-Path "$nsCfgDir\theme.nss")    { Copy-Item "$nsCfgDir\theme.nss"    (Join-Path $NeoShellDir 'imports\theme.nss') -Force }
+            if (Test-Path "$nsCfgDir\modify.nss")   { Copy-Item "$nsCfgDir\modify.nss"   (Join-Path $NeoShellDir 'imports\modify.nss') -Force }
+            if (Test-Path "$nsCfgDir\tools.nss")    { Copy-Item "$nsCfgDir\tools.nss"    (Join-Path $NeoShellDir 'imports\tools.nss') -Force }
+            if (Test-Path "$nsCfgDir\terminal.nss") { Copy-Item "$nsCfgDir\terminal.nss" (Join-Path $NeoShellDir 'imports\terminal.nss') -Force }
             if ($CleanContextMenu) {
                 $nsMod = Join-Path $NeoShellDir 'imports\modify.nss'
                 if ((Test-Path $nsMod) -and ((Get-Content $nsMod -Raw) -notmatch 'open git bash here')) {
-                    Add-Content -Path $nsMod -Value ("`r`n" + (Get-Content (Join-Path $ConfigsDir 'nilesoft\modify-clean.nss') -Raw)) -Encoding UTF8
+                    Add-Content -Path $nsMod -Value ("`r`n" + (Get-Content (Join-Path $nsCfgDir 'modify-clean.nss') -Raw)) -Encoding UTF8
                 }
             }
             Start-Process "$NeoShellDir\shell.exe" -ArgumentList '-r -s' -Wait
@@ -340,7 +414,7 @@ try {
         New-Item -ItemType Directory -Path $avDst -Force | Out-Null
         Copy-Item (Join-Path $PayloadDir 'Avatars\*') -Destination $avDst -Force -ErrorAction SilentlyContinue
 
-        & (Join-Path $PSScriptRoot 'Set-SystemFont.ps1') -FontPreset $SystemFont -FontsAssetDir (Join-Path $PayloadDir 'Fonts\Manrope')
+        & (Join-Path $PSScriptRoot 'Set-SystemFont.ps1') -FontPreset $SystemFont -FontsAssetDir (Join-Path $PayloadDir 'Fonts')
 
         Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\SideBySide' -Name 'PreferExternalManifest' -Value 1 -Type DWord -Force
         $mmcSrc = Join-Path $PayloadDir 'System32\mmc.exe.manifest'
@@ -350,39 +424,112 @@ try {
         Write-Output '[OK] Installed cursors, wallpaper, avatars, typography & MMC manifest.'
     }
 
-    # 8. Apply Theme (or Schedule Self-Contained Post-Reboot Apply)
+    # 7b. Rectify11 Neo Control Center (Control Panel Applet + Start Menu + Optional Desktop Shortcut)
+    $ccExeSrc  = Join-Path $PayloadDir 'Branding\Rectify11-Neo-ControlCenter.exe'
+    $ccIconSrc = Join-Path $PayloadDir 'Branding\AppIcon.ico'
+    $ccExeDst  = Join-Path $NeoDataRoot 'Rectify11-Neo-ControlCenter.exe'
+    $ccIconDst = Join-Path $NeoDataRoot 'AppIcon.ico'
+    if (Test-Path $ccExeSrc) {
+        Write-Status 'Registering Rectify11 Neo Control Center...'
+        Stop-Process -Name 'Rectify11-Neo-ControlCenter' -Force -ErrorAction SilentlyContinue
+        Copy-Item $ccExeSrc $ccExeDst -Force
+        if (Test-Path $ccIconSrc) { Copy-Item $ccIconSrc $ccIconDst -Force }
+        Unblock-File $ccExeDst -ErrorAction SilentlyContinue
+
+        # Stage uninstall helper scripts so Control Center's Uninstall tab always works offline
+        $ccScriptsDir = Join-Path $NeoDataRoot 'Scripts'
+        New-Item -ItemType Directory -Path $ccScriptsDir -Force | Out-Null
+        foreach ($scName in @('Uninstall-Rectify11Neo.ps1', 'Set-SystemFont.ps1')) {
+            $scSrc = Join-Path $PSScriptRoot $scName
+            if (Test-Path $scSrc) { Copy-Item $scSrc (Join-Path $ccScriptsDir $scName) -Force }
+        }
+        Write-Output '[OK] Staged uninstall scripts for Control Center.'
+
+        # Pure-registry Control Panel -> Appearance and Personalization applet (zero system file patching)
+        $ccGuid = '{8F4B9A21-3C7D-4E5A-9B12-6D1E4F8C1101}'
+        $clsidKey = "HKLM:\SOFTWARE\Classes\CLSID\$ccGuid"
+        New-Item -Path "$clsidKey\DefaultIcon", "$clsidKey\Shell\Open\Command" -Force | Out-Null
+        Set-ItemProperty -Path $clsidKey -Name '(default)' -Value 'Rectify11 Neo Control Center' -Force
+        Set-ItemProperty -Path $clsidKey -Name 'InfoTip' -Value 'Customize Rectify11 Neo themes, context menu, typography, cursors, and dark UI fixes' -Force
+        Set-ItemProperty -Path $clsidKey -Name 'System.ApplicationName' -Value 'Rectify11Neo.ControlCenter' -Force
+        Set-ItemProperty -Path $clsidKey -Name 'System.ControlPanel.Category' -Value '1' -Force
+        $iconRef = if (Test-Path $ccIconDst) { $ccIconDst } else { "$ccExeDst,0" }
+        Set-ItemProperty -Path "$clsidKey\DefaultIcon" -Name '(default)' -Value $iconRef -Force
+        Set-ItemProperty -Path "$clsidKey\Shell\Open\Command" -Name '(default)' -Value "`"$ccExeDst`" --control-center" -Force
+
+        $nsKey = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ControlPanel\NameSpace\$ccGuid"
+        New-Item -Path $nsKey -Force | Out-Null
+        Set-ItemProperty -Path $nsKey -Name '(default)' -Value 'Rectify11 Neo Control Center' -Force
+
+        # Start Menu shortcut (always created for instant Win-key search)
+        $ws = New-Object -ComObject WScript.Shell
+        $startLnk = 'C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Rectify11 Neo Control Center.lnk'
+        $scStart = $ws.CreateShortcut($startLnk)
+        $scStart.TargetPath = $ccExeDst
+        $scStart.Arguments  = '--control-center'
+        $scStart.WorkingDirectory = $NeoDataRoot
+        $scStart.Description = 'Customize Rectify11 Neo themes, context menu, typography, cursors & fixes'
+        if (Test-Path $ccIconDst) { $scStart.IconLocation = $ccIconDst }
+        $scStart.Save()
+
+        # Optional Desktop shortcut (clean "Control Center" name)
+        if ($CreateDesktopShortcut) {
+            $deskLnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Control Center.lnk'
+            $scDesk = $ws.CreateShortcut($deskLnk)
+            $scDesk.TargetPath = $ccExeDst
+            $scDesk.Arguments  = '--control-center'
+            $scDesk.WorkingDirectory = $NeoDataRoot
+            $scDesk.Description = 'Rectify11 Neo Control Center'
+            if (Test-Path $ccIconDst) { $scDesk.IconLocation = $ccIconDst }
+            $scDesk.Save()
+            Write-Output '[OK] Created Desktop shortcut (Control Center).'
+        }
+        Write-Output '[OK] Registered Control Center in Control Panel (Appearance and Personalization) & Start Menu.'
+    }
+
+    # 8. Switch Windows to Dark Mode Immediately & Apply Theme (or Schedule Silent Post-Reboot Apply)
     if ($ApplyTheme -ne 'None') {
+        # Always switch Windows itself into Dark Mode before restarting Explorer so the desktop
+        # is never stuck half-light / half-dark before the required reboot!
+        Enable-WindowsDarkMode 'C:\Windows\Web\Wallpaper\Rectified\img19.png'
+
         $themeFile = switch ($ApplyTheme) {
             'Rectify11NeoDark'  { 'C:\Windows\Resources\Themes\darkrectified.theme' }
             'Rectify11NeoRedux' { 'C:\Windows\Resources\Themes\darkredux.theme' }
         }
+        $ccApplyExe = Join-Path $NeoDataRoot 'Rectify11-Neo-ControlCenter.exe'
         if ($rebootNeeded) {
-            Write-Status 'Scheduling theme activation after reboot...'
-            $pendingScript = Join-Path $NeoDataRoot 'ApplyPendingTheme.ps1'
-            $scriptBody = @"
-if (Test-Path '$themeFile') {
-    Start-Process '$themeFile'
-    Start-Sleep -Seconds 3
-    Stop-Process -Name 'SystemSettings' -Force -ErrorAction SilentlyContinue
-}
-Remove-Item '$pendingScript' -Force -ErrorAction SilentlyContinue
-"@
-            Set-Content -Path $pendingScript -Value $scriptBody -Encoding UTF8
-            Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'Rectify11NeoApplyTheme' -Value "powershell.exe -WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -File `"$pendingScript`"" -Force
-            Write-Output "[OK] Scheduled post-reboot theme apply for $ApplyTheme."
+            Write-Status 'Scheduling silent theme activation after reboot...'
+            Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'Rectify11NeoApplyTheme' -ErrorAction SilentlyContinue
+            if (Test-Path $ccApplyExe) {
+                $taskName  = 'Rectify11Neo-ApplyTheme'
+                $action    = New-ScheduledTaskAction -Execute $ccApplyExe -Argument "--apply-pending-theme $ApplyTheme" -WorkingDirectory $NeoDataRoot
+                $trigger   = New-ScheduledTaskTrigger -AtLogOn
+                $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Highest
+                $settings  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 2)
+                Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+                Write-Output "[OK] Scheduled silent post-reboot theme apply ($taskName) for $ApplyTheme."
+            } else {
+                Write-Output '[WARN] Control Center binary missing; skipped silent post-reboot theme task.'
+            }
         } elseif (Test-Path $themeFile) {
-            Write-Status "Applying theme ($ApplyTheme)..."
-            Start-Process $themeFile
-            Start-Sleep -Seconds 3
-            Stop-Process -Name 'SystemSettings' -Force -ErrorAction SilentlyContinue
-            Apply-SmoothDarkSysColors
+            Write-Status "Applying theme ($ApplyTheme) silently..."
+            if (Test-Path $ccApplyExe) {
+                Start-Process $ccApplyExe -ArgumentList "--apply-theme `"$themeFile`"" -Wait -ErrorAction SilentlyContinue
+            } else {
+                Start-Process $themeFile
+                Start-Sleep -Seconds 3
+                Stop-Process -Name 'SystemSettings' -Force -ErrorAction SilentlyContinue
+                Apply-SmoothDarkSysColors
+            }
             Write-Output "[OK] Applied $themeFile"
         }
     }
 
-    # 9. Clear Icon Cache & Restart Explorer
+    # 9. Clear Icon Cache & Restart Explorer (+ SearchHost so Windows Search never hangs on stale shell RPC)
     if (-not $NoRestartExplorer) {
         Write-Status 'Refreshing icon cache & restarting Explorer...'
+        Stop-Process -Name 'SearchHost' -Force -ErrorAction SilentlyContinue
         Stop-Process -Name 'explorer' -Force -ErrorAction SilentlyContinue
         Start-Sleep -Seconds 2
         $expCache = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Explorer'

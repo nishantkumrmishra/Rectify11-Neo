@@ -25,6 +25,11 @@ if (-not (Test-Path $stubExe)) {
     & (Join-Path $PSScriptRoot 'Build-Neo.ps1')
 }
 
+# Stage lightweight Control Center executable inside payload\Branding\ so Install-Rectify11Neo.ps1 can register it
+$ccStage = Join-Path $neoRoot 'payload\Branding\Rectify11-Neo-ControlCenter.exe'
+Copy-Item $stubExe $ccStage -Force
+Write-Output "[OK] Staged Control Center binary: $ccStage"
+
 $releaseDir = Join-Path $neoRoot 'release'
 New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
 if (-not $OutExe) { $OutExe = Join-Path $releaseDir 'Rectify11-Neo-Setup.exe' }

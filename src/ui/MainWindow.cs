@@ -67,6 +67,7 @@ namespace Rectify11Neo
 
         // Step 3: Typography
         private RadioButton _rbFontManrope;
+        private RadioButton _rbFontInter;
         private RadioButton _rbFontSegoe;
         private RadioButton _rbFontKeep;
 
@@ -82,6 +83,7 @@ namespace Rectify11Neo
         private CheckBox _tgTaskbar;
         private CheckBox _tgExtras;
         private CheckBox _tgCompanion;
+        private CheckBox _tgDesktopShortcut;
 
         // Step 5: Redesigned clean Review screen
         private TextBlock _revThemeVal;
@@ -461,30 +463,45 @@ namespace Rectify11Neo
         // =====================================================================
         private UIElement BuildPage2Typography()
         {
-            var sp = new StackPanel { Margin = new Thickness(24, 18, 24, 12) };
-            sp.Children.Add(MakeSubtitle("Choose a font for your system interface."));
+            var sp = new StackPanel { Margin = new Thickness(24, 14, 24, 8) };
+            sp.Children.Add(MakeSubtitle("Choose a font for your system interface.", 10));
 
             _rbFontManrope = new RadioButton
             {
                 GroupName = "FontChoice",
                 Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 0, 8),
                 IsChecked = true,
-                Content = MakeFontCardContent("Manrope", "Manrope", "Modern and geometric")
+                Content = MakeFontCardContent("Manrope", "Manrope", "Modern and geometric (bundled)")
+            };
+            _rbFontInter = new RadioButton
+            {
+                GroupName = "FontChoice",
+                Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 0, 8),
+                Content = MakeFontCardContent("Inter", "Inter", "Clean neo-grotesque interface font (bundled)")
             };
             _rbFontSegoe = new RadioButton
             {
                 GroupName = "FontChoice",
                 Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 0, 8),
                 Content = MakeFontCardContent("Segoe UI", "Segoe UI", "Familiar Windows typography")
             };
             _rbFontKeep = new RadioButton
             {
                 GroupName = "FontChoice",
                 Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 0, 0),
                 Content = MakeFontCardContent("Segoe UI", "Keep current", "Preserve your existing font")
             };
 
             sp.Children.Add(_rbFontManrope);
+            sp.Children.Add(_rbFontInter);
             sp.Children.Add(_rbFontSegoe);
             sp.Children.Add(_rbFontKeep);
             return sp;
@@ -520,7 +537,8 @@ namespace Rectify11Neo
             list.Children.Add(MakeToggleRow(IconCleanMenu, "Clean Context Menu",              "Hide Visual Studio & Git entries from right-click menu", true, out _tgCleanCtx));
             list.Children.Add(MakeToggleRow(IconTaskbar,   "Seamless Translucent Taskbar",    "Full-width frosted dark Windows 11 taskbar", true, out _tgTaskbar));
             list.Children.Add(MakeToggleRow(IconSparkle,   "Cursors, Avatars & MMC Fix",      "Rectify11 cursors, account pictures & High-DPI manifest", true, out _tgExtras));
-            list.Children.Add(MakeToggleRow(IconWrench,    "Companion Dark UI Fixes",         "Fix legacy lists, browser inputs & dialog text contrast", true, out _tgCompanion, false));
+            list.Children.Add(MakeToggleRow(IconWrench,    "Companion Dark UI Fixes",         "Fix white installers, Shut Down banner, browser inputs & lists", true, out _tgCompanion));
+            list.Children.Add(MakeToggleRow(IconWindow,    "Control Center Desktop Shortcut", "Also add Rectify11 Neo Control Center shortcut on Desktop (always in Start Menu & Control Panel)", true, out _tgDesktopShortcut, false));
 
             sv.Content = list;
             Grid.SetRow(sv, 1);
@@ -632,11 +650,11 @@ namespace Rectify11Neo
             };
             card.Child = new TextBlock
             {
-                Text = "• Stops Portable Windhawk & removes logon task\n" +
+                Text = "• Disables Portable Windhawk & removes startup tasks\n" +
                        "• Unregisters Acrylic context menu (Nilesoft Shell)\n" +
-                       "• Deletes C:\\ProgramData\\Rectify11Neo & helper DLLs\n" +
-                       "• Removes custom dark themes, cursors & wallpaper\n" +
-                       "• Restores stock Aero theme, colors & Segoe UI font",
+                       "• Deletes C:\\ProgramData\\Rectify11Neo, helper DLLs & Manrope fonts\n" +
+                       "• Removes custom dark themes, cursors, wallpaper & shortcuts\n" +
+                       "• Restores stock Windows 11 Light theme, Bloom wallpaper, cursors & Segoe UI",
                 FontSize = 12.5,
                 LineHeight = 22,
                 Foreground = AppTheme.TextPrimary
@@ -984,6 +1002,7 @@ namespace Rectify11Neo
         {
             _revThemeVal.Text = (_rbThemeDark.IsChecked == true) ? "Rectify11 Neo Dark" : "Keep current";
             _revFontVal.Text  = (_rbFontManrope.IsChecked == true) ? "Manrope"
+                              : (_rbFontInter.IsChecked == true) ? "Inter"
                               : (_rbFontSegoe.IsChecked == true) ? "Segoe UI"
                               : "Keep current";
 
@@ -999,7 +1018,8 @@ namespace Rectify11Neo
                 new KeyValuePair<string, CheckBox>("Clean Context Menu", _tgCleanCtx),
                 new KeyValuePair<string, CheckBox>("Translucent Taskbar", _tgTaskbar),
                 new KeyValuePair<string, CheckBox>("Cursors & MMC", _tgExtras),
-                new KeyValuePair<string, CheckBox>("Dark UI Fixes", _tgCompanion)
+                new KeyValuePair<string, CheckBox>("Dark UI Fixes", _tgCompanion),
+                new KeyValuePair<string, CheckBox>("Desktop Shortcut", _tgDesktopShortcut)
             };
 
             _revCompChips.Children.Clear();
@@ -1078,6 +1098,7 @@ namespace Rectify11Neo
 
             string themeArg = (_rbThemeDark.IsChecked == true) ? "Rectify11NeoDark" : "None";
             string fontArg  = (_rbFontManrope.IsChecked == true) ? "Manrope"
+                            : (_rbFontInter.IsChecked == true) ? "Inter"
                             : (_rbFontSegoe.IsChecked == true) ? "SegoeUI" : "KeepCurrent";
 
             var args = new List<string>();
@@ -1085,12 +1106,14 @@ namespace Rectify11Neo
             if (_tgSecureUx.IsChecked == true)      args.Add("-InstallSecureUxTheme");
             if (_tgThemes.IsChecked == true)        args.Add("-InstallThemes");
             if (_tgIconsWh.IsChecked == true || _tgDarkTitlebars.IsChecked == true) args.Add("-InstallWindhawkAndIcons");
+            if (_tgDarkTitlebars.IsChecked == true) args.Add("-EnableDarkTitlebars");
             if (_tgMica.IsChecked == true)          args.Add("-InstallMicaForEveryone");
             if (_tgNilesoft.IsChecked == true)      args.Add("-InstallNilesoftShell");
             if (_tgCleanCtx.IsChecked == true)      args.Add("-CleanContextMenu");
             if (_tgTaskbar.IsChecked == true)       args.Add("-EnableTranslucentTaskbar");
-            if (_tgExtras.IsChecked == true)        args.Add("-InstallExtras");
-            if (_tgCompanion.IsChecked == true)     args.Add("-StageCompanionMods");
+            if (_tgExtras.IsChecked == true)          args.Add("-InstallExtras");
+            if (_tgCompanion.IsChecked == true)       args.Add("-StageCompanionMods");
+            if (_tgDesktopShortcut.IsChecked == true) args.Add("-CreateDesktopShortcut");
             args.Add("-ApplyTheme " + themeArg);
             args.Add("-SystemFont " + fontArg);
 
@@ -1215,12 +1238,13 @@ namespace Rectify11Neo
                 _doneHalo.Background  = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E7F6EC"));
                 _doneBadge.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#168A3E"));
                 _doneCheckPath.Data   = Geometry.Parse("M 4,12.5 L 9.5,18 L 20,6.5");
-                _doneTitle.Text = _lastWasUninstall ? "Stock Windows 11 Restored" : "All Done!";
+                _doneTitle.Text = _lastWasUninstall ? "Uninstall Complete — Restart Required" : "Restart Required to Finish";
                 _doneSubtitle.Text = _previewOnly
                     ? "UI Preview finished cleanly! Nothing was modified on your PC. Click 'Restart Tour' to review again."
                     : (_lastWasUninstall
-                        ? "All Rectify11 Neo files, themes, and portable tools were removed cleanly. Restart once to finish."
-                        : "Rectify11 Neo is ready. Restart your PC once so themes and fonts take full effect.");
+                        ? "Rectify11 Neo has been removed and stock Windows 11 defaults restored. Restart your PC now to finish clearing Windhawk and complete cleanup."
+                        : "Rectify11 Neo is installed. You must restart your PC now so SecureUxTheme, dark themes, and fonts apply properly — changes take full effect after restart.");
+                _btnReboot.Style = (Style)Resources["PrimaryPillBtn"];
                 _btnReboot.Visibility = Visibility.Visible;
             }
             else

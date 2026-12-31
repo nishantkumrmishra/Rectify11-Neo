@@ -6,9 +6,10 @@
 
 <p align="center">An unofficial, community-driven offline dark UI setup for Windows 11 24H2, 25H2, and Build 26300+.</p>
 <p align="center">
-  <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe"><strong>Download Setup (.exe)</strong></a> ·
+  <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe"><strong>Download Stable (v1.0.0)</strong></a> ·
+  <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.1.0-beta.1/Rectify11-Neo-Setup.exe"><strong>Download Beta (v1.1.0-beta.1)</strong></a> ·
   <a href="https://nishantkumrmishra.github.io/Rectify11-Neo/">Website &amp; Docs</a> ·
-  <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest">Releases</a> ·
+  <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases">Releases</a> ·
   <a href="CREDITS.md">Credits</a>
 </p>
 
@@ -25,11 +26,16 @@ The installer UI, PowerShell automation scripts, and helper fixes were built wit
 
 ## Download & Setup
 
-Download **[`Rectify11-Neo-Setup.exe`](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe)** (`113 MB` · 100% offline) from the [latest release](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest).
+Choose either the **Stable** release or the latest **Beta** preview (both are single-file, 100% offline installers):
+
+| Channel | Version | Download | Highlights |
+| --- | --- | --- | --- |
+| **Stable** | [`v1.0.0`](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/tag/v1.0.0) | **[`Rectify11-Neo-Setup.exe`](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe)** (`113 MB`) | Proven stable release |
+| **Beta** | [`v1.1.0-beta.1`](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/tag/v1.1.0-beta.1) | **[`Rectify11-Neo-Setup.exe`](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.1.0-beta.1/Rectify11-Neo-Setup.exe)** (`116 MB`) | New Control Center, bundled Inter font, silent theme activation & improved 1-click Uninstall |
 
 - Single-file offline installer — no internet or external folders required.
 - Non-destructive — core Windows system files stay untouched.
-- Includes a 1-click **Uninstall** option inside the same setup file to restore stock Windows 11.
+- Includes a 1-click **Uninstall** option inside both Setup and Control Center to restore stock Windows 11.
 
 <p align="center">
   <img src="docs/assets/images/setup-welcome.png" alt="Setup Step 1: Welcome" width="48%" />
@@ -52,7 +58,8 @@ Download **[`Rectify11-Neo-Setup.exe`](https://github.com/nishantkumrmishra/Rect
 | **VirusTotal Scan** | **[66 / 68 clean](https://www.virustotal.com/gui/file/f9f6b71af5d69920ded910ce16e37bbb596af01fb0b7fb8cd551f495680f3d88)** |
 | **Major Vendors** | Undetected on Microsoft Defender, Bitdefender, Kaspersky, ESET-NOD32, Malwarebytes, CrowdStrike Falcon, SentinelOne, Sophos & Google |
 | **False Positives (2)** | `Bkav Pro`, `SecureAge` *(generic static ML heuristics)* |
-| **SHA-256** | `a97d87a910961aed8f6163723a4a61702b9c77419220c192c9a8dcc2e5769b7c` |
+| **SHA-256 (v1.0.0 Stable)** | `a97d87a910961aed8f6163723a4a61702b9c77419220c192c9a8dcc2e5769b7c` |
+| **SHA-256 (v1.1.0-beta.1)** | `f159f0eeda330b1c408bafe6040cf4be9eec7d327833e8e0ad061b25da96910d` |
 
 > [!NOTE]
 > **Why 2 generic ML vendors flag it:** `Rectify11-Neo-Setup.exe` is a free, unsigned `.NET` setup executable with a 110 MB LZMA2-compressed offline archive appended as a high-entropy PE overlay (`7.99` entropy). Aggressive static ML engines commonly flag unsigned self-extracting installers with large compressed overlays. All source code is open in `src/` — you can audit every script or compile the executable yourself below.
@@ -62,7 +69,7 @@ Download **[`Rectify11-Neo-Setup.exe`](https://github.com/nishantkumrmishra/Rect
 Everything needed to inspect the code or rebuild the standalone installer is provided:
 
 1. Clone this repository.
-2. Download **[`Rectify11-Neo-Build-Resources.7z`](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Build-Resources.7z)** from [Releases](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/latest) and extract it into the repository root.
+2. Download **[`Rectify11-Neo-Build-Resources.7z`](https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.1.0-beta.1/Rectify11-Neo-Build-Resources.7z)** from [Releases](https://github.com/nishantkumrmishra/Rectify11-Neo/releases) and extract it into the repository root.
 3. Compile the UI and pack the standalone executable:
    ```powershell
    .\src\engine\Build-Neo.ps1

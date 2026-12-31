@@ -23,7 +23,7 @@
       </nav>
       <div class="nav-actions">
         <a class="btn btn-secondary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn-primary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe">Download</a>
+        <a class="btn btn-primary btn-sm" href="index.html#download">Download</a>
       </div>
     </div>
   </header>
@@ -69,7 +69,7 @@ cd Rectify11-Neo</code></pre>
       </div>
 
       <p><strong>2. Download &amp; extract the binary build resources:</strong></p>
-      <p>Download <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Build-Resources.7z"><strong>Rectify11-Neo-Build-Resources.7z</strong></a> (~97 MB) from GitHub Releases and extract it directly into the repository root. This populates <code>payload\Icons\</code>, <code>payload\Portable\</code>, <code>payload\MicaForEveryone\</code>, <code>payload\Cursors\</code>, <code>payload\SecureUxTheme\</code>, and <code>tools\7zip\</code>.</p>
+      <p>Download <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.1.0-beta.1/Rectify11-Neo-Build-Resources.7z"><strong>Rectify11-Neo-Build-Resources.7z</strong></a> (~97 MB) from GitHub Releases and extract it directly into the repository root. This populates <code>payload\Icons\</code>, <code>payload\Portable\</code>, <code>payload\MicaForEveryone\</code>, <code>payload\Cursors\</code>, <code>payload\SecureUxTheme\</code>, and <code>tools\7zip\</code>.</p>
 
       <p><strong>3. Compile the WPF Setup Wizard &amp; pack the standalone executable:</strong></p>
       <div class="code-block">
@@ -100,7 +100,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\src\engine\Pack-Release.ps
           <tbody>
             <tr>
               <td><code>src/ui/</code></td>
-              <td>Zero-dependency C# 5.0 / WPF 4.8 Light Mode 5-step setup wizard (<code>AppTheme.cs</code>, <code>MainWindow.cs</code>, <code>Diagnostics.cs</code>, <code>PayloadExtractor.cs</code>, <code>Program.cs</code>, <code>App.manifest</code>).</td>
+              <td>Zero-dependency C# 5.0 / WPF 4.8 5-step setup wizard and Control Center (<code>AppTheme.cs</code>, <code>MainWindow.cs</code>, <code>ControlCenterWindow.cs</code>, <code>ThemeApplier.cs</code>, <code>Diagnostics.cs</code>, <code>PayloadExtractor.cs</code>, <code>Program.cs</code>, <code>App.manifest</code>).</td>
             </tr>
             <tr>
               <td><code>src/engine/</code></td>
@@ -112,7 +112,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\src\engine\Pack-Release.ps
             </tr>
             <tr>
               <td><code>payload/</code></td>
-              <td>Unified dark themes, <code>img19.png</code> wallpaper, Manrope fonts, avatars, branding, System32 helpers, and <code>local@r11-dark-titlebar.wh.cpp</code> + companion Windhawk mod sources.</td>
+              <td>Unified dark themes, <code>img19.png</code> wallpaper, bundled Manrope &amp; Inter fonts, avatars, branding, System32 helpers, and <code>local@r11-dark-titlebar.wh.cpp</code> + companion Windhawk mod sources.</td>
             </tr>
           </tbody>
         </table>

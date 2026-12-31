@@ -23,7 +23,7 @@
       </nav>
       <div class="nav-actions">
         <a class="btn btn-secondary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn-primary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe">Download</a>
+        <a class="btn btn-primary btn-sm" href="index.html#download">Download</a>
       </div>
     </div>
   </header>
@@ -70,7 +70,8 @@
         <p>Every line of the C# wizard, PowerShell engine, and Windhawk mod source is public in the repository, and you can verify the release checksum or compile it yourself via the <a href="build.html">Build from Source</a> guide:</p>
         <div class="code-block">
           <button class="copy-btn" type="button">Copy</button>
-          <pre><code>SHA-256: a97d87a910961aed8f6163723a4a61702b9c77419220c192c9a8dcc2e5769b7c</code></pre>
+          <pre><code>SHA-256 (v1.0.0 Stable): a97d87a910961aed8f6163723a4a61702b9c77419220c192c9a8dcc2e5769b7c
+SHA-256 (v1.1.0-beta.1): f159f0eeda330b1c408bafe6040cf4be9eec7d327833e8e0ad061b25da96910d</code></pre>
         </div>
       </div>
 
@@ -87,7 +88,18 @@
 
       <div class="faq-item">
         <h3>I clicked Install, why didn't the custom dark theme apply yet?</h3>
-        <p>When <strong>SecureUxTheme 4.0</strong> is installed for the very first time, Windows needs <strong>one full restart</strong> before custom visual styles can load into memory. After restarting, Rectify11 Neo automatically runs a one-time silent script to apply <em>Rectify11 Neo Dark</em> for you.</p>
+        <p>When <strong>SecureUxTheme 4.0</strong> is installed for the very first time, Windows requires <strong>one full restart</strong> before custom visual styles can load into memory. After restarting, Rectify11 Neo automatically applies <em>Rectify11 Neo Dark</em> silently in-process via Windows' native COM <code>IThemeManager</code> right after the taskbar loads — with zero PowerShell or Settings popups.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>Windows Search shows a blank panel or infinite loading bar</h3>
+        <p>If Windows Search hangs after an Explorer restart (or if your system clock/network causes Bing Search Highlights to stall), restart <code>SearchHost.exe</code> and optionally disable Bing web suggestions in Admin PowerShell:</p>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Copy</button>
+          <pre><code>reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Search" /v BingSearchEnabled /t REG_DWORD /d 0 /f
+taskkill /f /im SearchHost.exe</code></pre>
+        </div>
+        <p><code>v1.1.0-beta.1</code> also automatically excludes <code>SearchHost.exe</code> and <code>msedgewebview2.exe</code> from Windhawk mods and restarts <code>SearchHost</code> whenever Explorer restarts.</p>
       </div>
 
       <div class="faq-item">
@@ -118,6 +130,7 @@
         <div class="code-block">
           <button class="copy-btn" type="button">Copy</button>
           <pre><code>%TEMP%\Rectify11-Neo-Install.log
+%TEMP%\Rectify11-Neo-PostReboot.log
 %TEMP%\Rectify11-Neo-Uninstall.log</code></pre>
         </div>
         <p>You can also click <strong>Show details</strong> directly on the setup progress screen while installation is running.</p>

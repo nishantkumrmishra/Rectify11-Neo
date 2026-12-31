@@ -24,11 +24,11 @@
     {
       img: "assets/images/setup-typography.png",
       title: "3. Select System Typography",
-      desc: "Switch cleanly to Manrope (7 weights, ClearType) across WindowMetrics and legacy Win32 dialogs, or keep Segoe UI.",
+      desc: "Switch cleanly to bundled Manrope or Inter (ClearType) across WindowMetrics and legacy Win32 dialogs, or keep Segoe UI.",
       points: [
-        "Manrope renders cleanly without clipping the File Explorer status bar.",
+        "Both Manrope and Inter are bundled offline and switchable anytime in Control Center.",
         "Preserves Segoe Fluent Icons so taskbar and shell glyphs stay sharp.",
-        "Instant revert back to stock Segoe UI anytime."
+        "Instant revert back to stock Segoe UI on uninstall."
       ]
     },
     {
@@ -37,8 +37,8 @@
       desc: "Every single module is transparent and toggleable — install everything or enable only what you need.",
       points: [
         "Includes System Restore Point, SecureUxTheme 4.0, and Dark Themes.",
-        "Pre-configured Portable Windhawk (5 mods) & Portable Nilesoft Shell.",
-        "Offline MicaForEveryone 2.0 + Elevated Dark Titlebar mod included."
+        "Pre-configured Portable Windhawk, Portable Nilesoft Shell & Control Center.",
+        "Offline MicaForEveryone 2.0 + Elevated Dark Titlebar & companion fixes included."
       ]
     },
     {
@@ -47,8 +47,8 @@
       desc: "Confirm your theme, font, and enabled components at a glance before clicking Install.",
       points: [
         "Minimal animated circular progress ring shows live step-by-step progress.",
-        "Explorer briefly restarts once to rebuild icon and thumbnail caches.",
-        "Schedules silent theme activation automatically after first SecureUxTheme reboot."
+        "Switches Windows to Dark Mode immediately so UI stays consistent before reboot.",
+        "Applies your dark theme silently after first SecureUxTheme reboot via native COM."
       ]
     }
   ];

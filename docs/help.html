@@ -23,7 +23,7 @@
       </nav>
       <div class="nav-actions">
         <a class="btn btn-secondary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn-primary btn-sm" href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe">Download</a>
+        <a class="btn btn-primary btn-sm" href="index.html#download">Download</a>
       </div>
     </div>
   </header>
@@ -64,11 +64,11 @@
 
       <h2 id="install">Step-by-Step Installation</h2>
       <ol>
-        <li>Download <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe"><strong>Rectify11-Neo-Setup.exe</strong></a> from GitHub Releases and double-click it.</li>
+        <li>Download <strong>Rectify11-Neo-Setup.exe</strong> (<a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.1.0-beta.1/Rectify11-Neo-Setup.exe"><strong>v1.1.0-beta.1</strong></a> or <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.0.0/Rectify11-Neo-Setup.exe"><strong>v1.0.0 Stable</strong></a>) and double-click it.</li>
         <li>On <strong>Step 1 (Welcome)</strong>, leave <strong>Install</strong> selected and click <strong>Next</strong>.</li>
         <li>On <strong>Step 2 (Theme)</strong>, select <strong>Rectify11 Neo Dark</strong> (default) or <strong>Keep current</strong>.</li>
-        <li>On <strong>Step 3 (Typography)</strong>, choose <strong>Manrope</strong> (recommended), <strong>Segoe UI</strong>, or <strong>Keep current</strong>.</li>
-        <li>On <strong>Step 4 (Components)</strong>, review or toggle any of the 11 individual components.</li>
+        <li>On <strong>Step 3 (Typography)</strong>, choose <strong>Manrope</strong> (bundled), <strong>Inter</strong> (bundled in v1.1.0-beta.1), <strong>Segoe UI</strong>, or <strong>Keep current</strong>.</li>
+        <li>On <strong>Step 4 (Components)</strong>, review or toggle any individual component (including the optional Control Center Desktop Shortcut in v1.1.0-beta.1).</li>
         <li>On <strong>Step 5 (Review)</strong>, check your summary chips and click <strong>Install</strong>.</li>
       </ol>
 
@@ -81,7 +81,7 @@
       </div>
 
       <div class="callout warn">
-        <strong>First-time SecureUxTheme reboot:</strong> If SecureUxTheme 4.0 was newly installed on your PC, Windows requires <strong>one reboot</strong> before custom signed themes activate. Rectify11 Neo automatically schedules a silent one-time script to apply your chosen dark theme right after you sign back in.
+        <strong>First-time SecureUxTheme reboot required:</strong> If SecureUxTheme 4.0 was newly installed on your PC, Windows requires <strong>one restart</strong> before custom visual styles and fonts take full effect. In <code>v1.1.0-beta.1</code>, Rectify11 Neo immediately switches Windows into Dark Mode before reboot and applies your custom theme silently right after logon via native COM (no PowerShell or Settings popups).
       </div>
 
       <h2 id="components">What Each of the 11 Components Does</h2>
@@ -142,22 +142,22 @@
         </table>
       </div>
 
-      <h2 id="customize">Switching Themes or Fonts Later</h2>
+      <h2 id="customize">Switching Themes, Context Menu or Fonts Later</h2>
       <ul>
-        <li><strong>Dark Theme Variants:</strong> Open <strong>Settings &rarr; Personalization &rarr; Themes</strong> anytime to switch between <em>Rectify11 Neo Dark</em>, <em>Rectify11 Neo Black</em>, <em>Rectify11 Neo Dark Colorized</em>, or <em>Rectify11 Neo Partial Dark</em>.</li>
-        <li><strong>System Font:</strong> You can re-run <code>Rectify11-Neo-Setup.exe</code> anytime to switch between <strong>Manrope</strong> and stock <strong>Segoe UI</strong>, or run <code>Set-SystemFont.ps1</code> from the engine folder.</li>
+        <li><strong>Rectify11 Neo Control Center (<code>v1.1.0-beta.1</code>):</strong> Open <strong>Rectify11 Neo Control Center</strong> from the Start Menu, Desktop shortcut, or <strong>Control Panel &rarr; Appearance and Personalization</strong> to customize <em>Themes</em>, <em>Context Menu</em> presets/opacity, <em>Typography</em> (Manrope, Inter, Segoe UI, Segoe UI Variable, Bahnschrift), <em>Cursors</em>, and <em>Tweaks &amp; Fixes</em> — or run 1-click Uninstall directly from the <strong>Uninstall</strong> tab.</li>
+        <li><strong>Windows Settings:</strong> You can also open <strong>Settings &rarr; Personalization &rarr; Themes</strong> anytime to switch between installed Rectify11 Neo dark styles or stock Windows themes.</li>
       </ul>
 
       <h2 id="uninstall">Uninstalling &amp; Restoring Stock Windows 11</h2>
       <p>To revert everything cleanly back to stock Windows 11:</p>
       <ol>
-        <li>Run <strong>Rectify11-Neo-Setup.exe</strong> and choose <strong>Uninstall</strong> on Step 1.</li>
+        <li>Open <strong>Rectify11 Neo Control Center &rarr; Uninstall</strong> (or re-run <strong>Rectify11-Neo-Setup.exe</strong> and choose <strong>Uninstall</strong> on Step 1).</li>
         <li>Leave <strong>Uninstall helper apps</strong> enabled if you also want to remove MicaForEveryone 2.0 and SecureUxTheme 4.0.</li>
-        <li>Click <strong>Uninstall</strong> and wait for the circular progress indicator to complete.</li>
-        <li>Restart your PC once to finish clearing cached handles and font metrics.</li>
+        <li>Click <strong>Uninstall</strong> and wait for completion.</li>
+        <li>Restart your PC once so Windows clears any in-memory Windhawk/font handles cleanly before logon.</li>
       </ol>
       <div class="callout success">
-        <strong>Full cleanup guaranteed:</strong> The uninstaller stops Portable Windhawk, removes its logon task, unregisters Nilesoft Shell, deletes <code>C:\ProgramData\Rectify11Neo</code>, helper DLLs, custom themes, cursors, and wallpapers, clears icon/thumbnail caches, and restores stock Windows 11 Aero theme, <code>Control Panel\Colors</code>, and <code>Segoe UI</code>.
+        <strong>Full cleanup guaranteed:</strong> The uninstaller disables Portable Windhawk startup safely (with a silent pre-logon cleanup task for any locked files), unregisters Nilesoft Shell, deletes <code>C:\ProgramData\Rectify11Neo</code>, helper DLLs, custom themes, bundled Manrope/Inter fonts, cursors, and wallpapers, clears icon/thumbnail caches, and restores stock Windows 11 Light Mode (<code>aero.theme</code>), default Bloom wallpaper, stock cursors, and <code>Segoe UI</code>.
       </div>
     </article>
   </main>

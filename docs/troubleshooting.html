@@ -55,7 +55,7 @@
 
       <div id="about" class="faq-item">
         <h3>Is this an official Rectify11 v4 release? How was it built?</h3>
-        <p><strong>No — Rectify11 Neo is an unofficial, community-driven build</strong>, not an official Rectify11 v4/v4.5 release. It exists as a practical, non-destructive bridge for modern Windows 11 builds (24H2, 25H2, and Build 26300+) using existing Rectify11 resources and community tools while official v4 is still in development.</p>
+        <p><strong>No — Rectify11 Neo is an unofficial, community-driven build</strong> based on <strong>Rectify11 v4.2 Beta</strong> resources, improved for modern Windows 11 builds (24H2, 25H2, and Build 26300+) with non-destructive patching, stripped Explorer UIFILEs, BOM-free <code>theme.ini</code>, auto-cleanup of legacy v4/SecureUxTheme v3 leftovers, and a built-in Control Center. It is not an official Rectify11 release.</p>
         <p>The setup wizard UI, PowerShell scripts, and helper fixes were created with <strong>AI assistance</strong> and tested, debugged, and verified live on Windows 11 Build 26300. Every line of code is open in the repository to inspect or rebuild yourself, and all upstream authors are credited in <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/blob/main/CREDITS.md" target="_blank" rel="noopener">CREDITS.md</a>.</p>
       </div>
 
@@ -71,7 +71,7 @@
         <div class="code-block">
           <button class="copy-btn" type="button">Copy</button>
           <pre><code>SHA-256 (v1.0.0 Stable): a97d87a910961aed8f6163723a4a61702b9c77419220c192c9a8dcc2e5769b7c
-SHA-256 (v1.1.0-beta.1): f159f0eeda330b1c408bafe6040cf4be9eec7d327833e8e0ad061b25da96910d</code></pre>
+SHA-256 (v1.1.0-beta.1): bb26d64f9d7c075368dfbfff96431e2da1067ec74f8523ee5a762e4d9defc85b</code></pre>
         </div>
       </div>
 
@@ -87,8 +87,19 @@ SHA-256 (v1.1.0-beta.1): f159f0eeda330b1c408bafe6040cf4be9eec7d327833e8e0ad061b2
       </div>
 
       <div class="faq-item">
-        <h3>I clicked Install, why didn't the custom dark theme apply yet?</h3>
-        <p>When <strong>SecureUxTheme 4.0</strong> is installed for the very first time, Windows requires <strong>one full restart</strong> before custom visual styles can load into memory. After restarting, Rectify11 Neo automatically applies <em>Rectify11 Neo Dark</em> silently in-process via Windows' native COM <code>IThemeManager</code> right after the taskbar loads — with zero PowerShell or Settings popups.</p>
+        <h3>I clicked Install, why didn't the custom dark theme apply yet (or why did it flicker on reboot)?</h3>
+        <p>When <strong>SecureUxTheme 4.0</strong> is installed for the first time, Windows requires <strong>one full Restart</strong> (click <strong>Start &rarr; Power &rarr; Restart</strong>, not <em>Shut down</em>, because Fast Startup won't load <code>SecureUxTheme4.dll</code>).</p>
+        <p>On that very first boot, <strong>wait up to 2&ndash;5 minutes max</strong> while Rectify11 Neo applies your selected theme via Windows' native COM <code>IThemeManager</code> and Windhawk finishes loading. You may briefly see a blue <em>&ldquo;Please wait&rdquo;</em> screen or flicker once or twice; normal restarts afterwards won't repeat this. Once settled, you can switch themes anytime in <strong>Rectify11 Neo Control Center</strong> or <strong>Settings &rarr; Personalization &rarr; Themes</strong>.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>Why is the Windhawk tray icon hidden / "Open Windhawk" disabled in Control Center?</h3>
+        <p>To keep the single-file offline installer compact (~122 MB instead of ~450 MB), Portable Windhawk runs in <strong>lightweight headless mode</strong> without bundling the Windhawk UI or compiler. Its tray icon and <em>Mod tasks in progress</em> popup are kept hidden to avoid missing-UI errors (<code>80070002</code>). You can toggle Windhawk mods and settings directly from <strong>Rectify11 Neo Control Center</strong>.</p>
+      </div>
+
+      <div class="faq-item">
+        <h3>Does this work on newer Insider builds (e.g., 26340+)?</h3>
+        <p>It should work on Build 26300 and newer 26H2 builds, though it has been live-tested primarily on non-Insider Build <strong>26300.10251</strong>. Pre-cached offline Windhawk symbol offsets are bundled for Build <code>26300.10251</code>; on other builds, Windhawk safely ignores them and resolves matching symbols on first online boot.</p>
       </div>
 
       <div class="faq-item">

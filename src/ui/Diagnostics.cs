@@ -14,6 +14,8 @@ namespace Rectify11Neo
         public string DisplayVersion { get; set; }
         public bool IsWindows11 { get; set; }
         public bool HasUltraUxConflict { get; set; }
+        public bool HasLegacyRectify11 { get; set; }
+        public string LegacyRectify11Summary { get; set; }
         public bool IsSecureUxInstalled { get; set; }
         public string ActiveTheme { get; set; }
         public string ActiveFont { get; set; }
@@ -28,10 +30,44 @@ namespace Rectify11Neo
             s.DisplayVersion = GetDisplayVersion();
             s.IsWindows11 = s.OsBuild >= 22000;
             s.HasUltraUxConflict = IsUninstallAppPresent("UltraUXThemePatcher");
+            s.LegacyRectify11Summary = DetectLegacyRectify11();
+            s.HasLegacyRectify11 = !string.IsNullOrEmpty(s.LegacyRectify11Summary);
             s.IsSecureUxInstalled = File.Exists(@"C:\Windows\System32\SecureUxTheme4.dll");
             s.ActiveTheme = GetActiveMsstylesName();
             s.ActiveFont = ReadWindowMetricsFont();
             return s;
+        }
+
+        private static string DetectLegacyRectify11()
+        {
+            var found = new List<string>();
+            if (Directory.Exists(@"C:\Windows\Rectify11"))
+                found.Add(@"C:\Windows\Rectify11");
+            if (File.Exists(@"C:\Windows\System32\SecureUxTheme.dll"))
+                found.Add("legacy SecureUxTheme v3");
+            if (File.Exists(@"C:\Windows\segoe_r11.ttf"))
+                found.Add("segoe_r11.ttf");
+            try
+            {
+                using (var rk = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"))
+                {
+                    string asdf = rk != null ? Convert.ToString(rk.GetValue("ASDF")) : "";
+                    if (!string.IsNullOrEmpty(asdf) && asdf.IndexOf("AccentColorizer", StringComparison.OrdinalIgnoreCase) >= 0)
+                        found.Add("AccentColorizer (Run\\ASDF)");
+                }
+            }
+            catch { }
+            try
+            {
+                using (var wk = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Windhawk\Engine\Mods\icon-resource-redirect\Settings"))
+                {
+                    string tf = wk != null ? Convert.ToString(wk.GetValue("themeFolder")) : "";
+                    if (!string.IsNullOrEmpty(tf) && tf.IndexOf("Rectify11", StringComparison.OrdinalIgnoreCase) >= 0)
+                        found.Add("official R11 Windhawk config");
+                }
+            }
+            catch { }
+            return found.Count > 0 ? string.Join(", ", found) : "";
         }
 
         /// <summary>

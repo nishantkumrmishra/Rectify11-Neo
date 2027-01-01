@@ -106,28 +106,59 @@ namespace Rectify11Neo
                 return false;
             }
 
-            string expectedMsstyles = ReadExpectedMsstylesName(themeFile);
+            string expectedMsstylesPath = ReadExpectedMsstylesPath(themeFile);
+            string expectedMsstyles = string.IsNullOrEmpty(expectedMsstylesPath) ? "" : Path.GetFileName(expectedMsstylesPath);
             bool isDarkTheme = IsThemeFileDark(themeFile);
+            bool requiresCustomStyle = !string.IsNullOrEmpty(expectedMsstyles) &&
+                                       !expectedMsstyles.Equals("Aero.msstyles", StringComparison.OrdinalIgnoreCase);
 
-            // Ensure Windows Light/Dark mode matches the theme being applied
+            // Fail fast if the visual style (.msstyles) referenced by the .theme file is missing on disk
+            if (!string.IsNullOrEmpty(expectedMsstylesPath) && !File.Exists(expectedMsstylesPath))
+            {
+                detail = string.Format("Theme style file missing ({0}) — re-run Rectify11 Neo Setup to restore it.", expectedMsstyles);
+                return false;
+            }
+
+            // Fail fast with an actionable diagnostic if SecureUxTheme 4.0 is missing for a custom visual style
+            if (requiresCustomStyle && !File.Exists(@"C:\Windows\System32\SecureUxTheme4.dll"))
+            {
+                bool hasOldV3 = File.Exists(@"C:\Windows\System32\SecureUxTheme.dll");
+                detail = hasOldV3
+                    ? "Legacy SecureUxTheme v3 blocked v4.0 — re-run Setup to auto-clean & install SecureUxTheme 4.0."
+                    : "SecureUxTheme 4.0 is not installed — re-run Rectify11 Neo Setup and reboot once.";
+                return false;
+            }
+
+            // Ensure Windows Light/Dark mode matches the theme BEFORE applying (never broadcast right after,
+            // or Windows can overwrite the freshly applied .theme with Custom.theme + Aero.msstyles).
             SetWindowsDarkMode(isDarkTheme);
 
             // 1. Primary path: Native silent in-process COM IThemeManager.ApplyTheme (zero SystemSettings popup!)
+            // On a fresh boot, COM can briefly return 0x80004005 while the Themes service finishes starting,
+            // so retry calmly up to 4 times and wait up to 3.5s after hr=0 for DllName to commit.
             int lastHr = -1;
-            for (int attempt = 0; attempt < 3; attempt++)
+            for (int attempt = 0; attempt < 4; attempt++)
             {
-                if (attempt > 0) Thread.Sleep(1500);
+                if (attempt > 0) Thread.Sleep(2500);
                 lastHr = InvokeComApplyThemeSta(themeFile);
-                if (lastHr == 0 && IsExpectedThemeActive(expectedMsstyles))
+                if (lastHr == 0)
                 {
-                    ApplyWin32Colors(darkRectifiedColors);
-                    SetWindowsDarkMode(isDarkTheme);
-                    detail = "Applied silently via IThemeManager (attempt " + (attempt + 1) + ").";
-                    return true;
+                    int waitedMs = 0;
+                    while (waitedMs <= 3500)
+                    {
+                        if (IsExpectedThemeActive(expectedMsstyles))
+                        {
+                            ApplyWin32Colors(darkRectifiedColors);
+                            detail = "Applied silently via IThemeManager (attempt " + (attempt + 1) + ").";
+                            return true;
+                        }
+                        Thread.Sleep(350);
+                        waitedMs += 350;
+                    }
                 }
             }
 
-            // 2. Fallback path: ShellExecute with active polling (never blindly kills SystemSettings early)
+            // 2. Fallback path: ShellExecute with active polling and a safe commit settle window
             try
             {
                 bool settingsWasRunning = Process.GetProcessesByName("SystemSettings").Length > 0;
@@ -137,12 +168,13 @@ namespace Rectify11Neo
                 bool matched = false;
                 while (waited < 15000)
                 {
-                    Thread.Sleep(350);
-                    waited += 350;
+                    Thread.Sleep(400);
+                    waited += 400;
                     if (IsExpectedThemeActive(expectedMsstyles))
                     {
                         matched = true;
-                        Thread.Sleep(500);
+                        // Give SystemSettings time to finish committing CurrentTheme so killing it early cannot revert to Custom.theme
+                        Thread.Sleep(2500);
                         break;
                     }
                 }
@@ -156,10 +188,16 @@ namespace Rectify11Neo
                 }
 
                 ApplyWin32Colors(darkRectifiedColors);
-                SetWindowsDarkMode(isDarkTheme);
+                if (matched)
+                {
+                    Thread.Sleep(600);
+                    matched = IsExpectedThemeActive(expectedMsstyles);
+                }
                 detail = matched
                     ? string.Format("Applied via ShellExecute fallback (COM hr=0x{0:X8}).", lastHr)
-                    : string.Format("Fallback completed without verifying msstyles (COM hr=0x{0:X8}).", lastHr);
+                    : (requiresCustomStyle
+                        ? "Custom theme blocked by Windows — reboot once to activate SecureUxTheme 4.0."
+                        : string.Format("Fallback completed without verifying msstyles (COM hr=0x{0:X8}).", lastHr));
                 return matched;
             }
             catch (Exception ex)
@@ -228,7 +266,7 @@ namespace Rectify11Neo
             return true;
         }
 
-        private static string ReadExpectedMsstylesName(string themeFile)
+        private static string ReadExpectedMsstylesPath(string themeFile)
         {
             try
             {
@@ -243,9 +281,15 @@ namespace Rectify11Neo
                     }
                     if (inVisualStyles && line.StartsWith("Path=", StringComparison.OrdinalIgnoreCase))
                     {
-                        string val = line.Substring(5).Trim();
-                        string name = Path.GetFileName(val);
-                        if (!string.IsNullOrEmpty(name)) return name;
+                        string val = line.Substring(5).Trim().Trim('"');
+                        string winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+                        if (string.IsNullOrEmpty(winDir)) winDir = @"C:\Windows";
+                        val = val.Replace("%ResourceDir%", Path.Combine(winDir, "Resources"));
+                        val = val.Replace("%resourceDir%", Path.Combine(winDir, "Resources"));
+                        val = val.Replace("%SystemRoot%", winDir);
+                        val = val.Replace("%windir%", winDir);
+                        val = Environment.ExpandEnvironmentVariables(val);
+                        return val;
                     }
                 }
             }

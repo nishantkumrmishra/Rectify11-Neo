@@ -14,7 +14,7 @@
     {
       img: "assets/images/setup-theme.png",
       title: "2. Pick your Visual Style",
-      desc: "Apply the unified Rectify11 Neo Dark visual style paired with img19.png wallpaper, or keep your current theme.",
+      desc: "Pick from Neo Dark, Neo Light, Neo Black OLED, Dark Colorized, or keep your current theme — switch anytime later in Control Center or Windows Settings.",
       points: [
         "Unified dark-only visual style under Windows\\Resources\\Themes\\Rectified.",
         "Applies smooth #202020 dark Win32 system colors automatically.",
@@ -24,7 +24,7 @@
     {
       img: "assets/images/setup-typography.png",
       title: "3. Select System Typography",
-      desc: "Switch cleanly to bundled Manrope or Inter (ClearType) across WindowMetrics and legacy Win32 dialogs, or keep Segoe UI.",
+      desc: "Switch cleanly to bundled Manrope or Inter, or built-in Segoe UI, Segoe UI Variable, and Bahnschrift.",
       points: [
         "Both Manrope and Inter are bundled offline and switchable anytime in Control Center.",
         "Preserves Segoe Fluent Icons so taskbar and shell glyphs stay sharp.",
@@ -47,8 +47,8 @@
       desc: "Confirm your theme, font, and enabled components at a glance before clicking Install.",
       points: [
         "Minimal animated circular progress ring shows live step-by-step progress.",
-        "Switches Windows to Dark Mode immediately so UI stays consistent before reboot.",
-        "Applies your dark theme silently after first SecureUxTheme reboot via native COM."
+        "Auto-cleans leftover official Rectify11 v4/v3 files and legacy SecureUxTheme v3.",
+        "After first Restart, wait up to 2–5 min max while your theme finishes applying."
       ]
     }
   ];

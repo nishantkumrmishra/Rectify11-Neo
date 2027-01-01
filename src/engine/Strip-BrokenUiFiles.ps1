@@ -72,6 +72,6 @@ if (Test-Path $iniPath) {
     $ini = Get-Content $iniPath -Raw
     $ini = $ini -replace '(?i)=.\\Windhawk Resources\\shell32[^\r\n]*\.dll', '=.\Windhawk Resources\shell32_cp_fixed.dll'
     $ini = $ini -replace '(?i)=.\\Windhawk Resources\\explorerframe[^\r\n]*\.dll', '=.\Windhawk Resources\explorerframe_icons_only.dll'
-    Set-Content -Path $iniPath -Value $ini -NoNewline
-    Write-Output "[OK] Updated $iniPath"
+    [System.IO.File]::WriteAllText($iniPath, $ini, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Output "[OK] Updated $iniPath (UTF-8 without BOM)"
 }

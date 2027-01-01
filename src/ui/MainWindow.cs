@@ -61,28 +61,66 @@ namespace Rectify11Neo
         private RadioButton _rbModeInstall;
         private RadioButton _rbModeUninstall;
 
-        // Step 2: Theme (Dark + Keep current only)
+        // Step 2: Theme (All Neo themes + Keep current)
         private RadioButton _rbThemeDark;
+        private RadioButton _rbThemeLight;
+        private RadioButton _rbThemeBlack;
+        private RadioButton _rbThemeColorized;
         private RadioButton _rbThemeNone;
 
-        // Step 3: Typography
+        // Step 3: Typography (Bundled + Windows built-in fonts)
         private RadioButton _rbFontManrope;
         private RadioButton _rbFontInter;
         private RadioButton _rbFontSegoe;
+        private RadioButton _rbFontSegoeVar;
+        private RadioButton _rbFontBahnschrift;
         private RadioButton _rbFontKeep;
 
-        // Step 4: Every individual component toggle
+        // Step 4: Context Menu size, layout, material & tint options (shown when Portable Nilesoft Shell is enabled)
+        private Border _ctxOptionsPanel;
+        private RadioButton _rbCtxThin;
+        private RadioButton _rbCtxMedium;
+        private RadioButton _rbCtxWide;
+        private RadioButton _rbCtxBalanced;
+        private RadioButton _rbCtxUltra;
+        private RadioButton _rbCtxPower;
+        private RadioButton _rbCtxClassic;
+        private RadioButton _rbCtxAcrylic;
+        private RadioButton _rbCtxBlur;
+        private RadioButton _rbCtxTransparent;
+        private RadioButton _rbCtxSolid;
+        private RadioButton _rbTintAuto;
+        private RadioButton _rbTintDark;
+        private RadioButton _rbTintOled;
+        private RadioButton _rbTintMidnight;
+        private RadioButton _rbTintSlate;
+
+        // Step 4: Inline Cursor & Sound scheme selectors
+        private Border _cursorOptionsPanel;
+        private RadioButton _rbCurDark;
+        private RadioButton _rbCurLight;
+        private RadioButton _rbCurDefault;
+        private Border _soundOptionsPanel;
+        private RadioButton _rbSndDark;
+        private RadioButton _rbSndLight;
+        private RadioButton _rbSndDefault;
+
+        // Step 4: Every individual component toggle (parity with Control Center)
         private CheckBox _tgRestore;
         private CheckBox _tgSecureUx;
         private CheckBox _tgThemes;
         private CheckBox _tgIconsWh;
+        private CheckBox _tgMicaBar;
         private CheckBox _tgMica;
         private CheckBox _tgDarkTitlebars;
         private CheckBox _tgNilesoft;
         private CheckBox _tgCleanCtx;
         private CheckBox _tgTaskbar;
         private CheckBox _tgExtras;
-        private CheckBox _tgCompanion;
+        private CheckBox _tgSounds;
+        private CheckBox _tgMicaTextFix;
+        private CheckBox _tgBrowserFix;
+        private CheckBox _tgListFix;
         private CheckBox _tgDesktopShortcut;
 
         // Step 5: Redesigned clean Review screen
@@ -125,6 +163,8 @@ namespace Rectify11Neo
         private const string IconShield    = "M 10,2.8 L 16,5.2 L 16,9.8 C 16,13.5 13.4,16.2 10,17.4 C 6.6,16.2 4,13.5 4,9.8 L 4,5.2 Z M 7.4,10 L 9.2,11.8 L 13,8";
         private const string IconKey       = "M 7.5,10 A 3.5,3.5 0 1 1 7.5,9.99 Z M 11,10 L 17,10 M 14.5,10 L 14.5,12.5 M 16.8,10 L 16.8,12";
         private const string IconMoon      = "M 15.4,12.8 A 6,6 0 1 1 8.2,4.4 A 4.7,4.7 0 0 0 15.4,12.8 Z";
+        private const string IconSun       = "M 10,6.5 A 3.5,3.5 0 1 0 10,13.5 A 3.5,3.5 0 1 0 10,6.5 Z M 10,2.6 L 10,4.2 M 10,15.8 L 10,17.4 M 2.6,10 L 4.2,10 M 15.8,10 L 17.4,10 M 4.8,4.8 L 6,6 M 14,14 L 15.2,15.2 M 15.2,4.8 L 14,6 M 6,14 L 4.8,15.2";
+        private const string IconOled      = "M 3.2,4.8 C 3.2,4 3.9,3.4 4.7,3.4 L 15.3,3.4 C 16.1,3.4 16.8,4 16.8,4.8 L 16.8,12.6 C 16.8,13.4 16.1,14 15.3,14 L 4.7,14 C 3.9,14 3.2,13.4 3.2,12.6 Z M 7.2,16.6 L 12.8,16.6 M 10,14 L 10,16.6";
         private const string IconSparkle   = "M 10,2.8 L 11.7,7.8 L 16.8,9.5 L 11.7,11.2 L 10,16.2 L 8.3,11.2 L 3.2,9.5 L 8.3,7.8 Z";
         private const string IconWrench    = "M 13.8,4.2 A 3.6,3.6 0 0 0 9.6,9.8 L 4.3,15.1 A 1.3,1.3 0 0 0 6.1,16.9 L 11.4,11.6 A 3.6,3.6 0 0 0 16.6,7 L 14.2,9.4 L 11.8,7 Z";
         private const string IconKeep      = "M 4.5,10 L 15.5,10 M 10,4 A 6,6 0 1 0 10,16 A 6,6 0 1 0 10,4 Z";
@@ -138,7 +178,7 @@ namespace Rectify11Neo
             Height = 528;
             ResizeMode = ResizeMode.CanMinimize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            FontFamily = new FontFamily("Manrope, Segoe UI Variable Text, Segoe UI");
+            FontFamily = AppTheme.UiFont;
             Foreground = AppTheme.TextPrimary;
             Background = AppTheme.BgWhite;
 
@@ -408,6 +448,12 @@ namespace Rectify11Neo
                     "UltraUXThemePatcher was detected. Please uninstall it and reboot before installing SecureUxTheme.",
                     AppTheme.WarnBg, new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F3D19E")), AppTheme.WarnFg));
             }
+            if (_status.HasLegacyRectify11)
+            {
+                sp.Children.Add(CreateBanner(
+                    "Previous Rectify11 leftovers detected (" + _status.LegacyRectify11Summary + "). Setup will automatically clean and replace conflicting files during installation.",
+                    AppTheme.BgInfo, AppTheme.BorderInfo, AppTheme.AccentBlue));
+            }
 
             _rbModeInstall = new RadioButton
             {
@@ -432,54 +478,113 @@ namespace Rectify11Neo
         }
 
         // =====================================================================
-        // STEP 2: THEME (DARK + KEEP CURRENT ONLY — REDUX REMOVED)
+        // STEP 2: THEME (ALL RECTIFY11 NEO THEMES + KEEP CURRENT)
         // =====================================================================
         private UIElement BuildPage1Theme()
         {
-            var sp = new StackPanel { Margin = new Thickness(24, 18, 24, 12) };
-            sp.Children.Add(MakeSubtitle("Choose a visual style for Windows."));
+            var grid = new Grid { Margin = new Thickness(24, 14, 18, 8) };
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            var sub = MakeSubtitle("Choose a visual style for Windows (you can switch anytime in Control Center).", 10);
+            Grid.SetRow(sub, 0);
+            grid.Children.Add(sub);
+
+            var sv = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(0, 0, 8, 0)
+            };
+            var sp = new StackPanel();
 
             _rbThemeDark = new RadioButton
             {
                 GroupName = "ThemeChoice",
                 Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 0, 8),
                 IsChecked = true,
-                Content = MakeCardContent(IconMoon, "Rectify11 Neo Dark", "Fluent dark visual style & img19 wallpaper.")
+                Content = MakeCardContent(IconMoon, "Neo Dark", "Balanced Fluent dark visual style & Dark Bloom wallpaper.")
+            };
+            _rbThemeLight = new RadioButton
+            {
+                GroupName = "ThemeChoice",
+                Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 0, 8),
+                Content = MakeCardContent(IconSun, "Neo Light", "Clean light visual style & Light Bloom wallpaper.")
+            };
+            _rbThemeBlack = new RadioButton
+            {
+                GroupName = "ThemeChoice",
+                Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 0, 8),
+                Content = MakeCardContent(IconOled, "Neo Black (OLED)", "Pure black surfaces tailored for OLED displays.")
+            };
+            _rbThemeColorized = new RadioButton
+            {
+                GroupName = "ThemeChoice",
+                Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 0, 8),
+                Content = MakeCardContent(IconPalette, "Dark Colorized", "Dark visual style that follows your Windows accent color.")
             };
             _rbThemeNone = new RadioButton
             {
                 GroupName = "ThemeChoice",
                 Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 0, 2),
                 Content = MakeCardContent(IconKeep, "Keep current", "Preserve your existing Windows theme.")
             };
 
             sp.Children.Add(_rbThemeDark);
+            sp.Children.Add(_rbThemeLight);
+            sp.Children.Add(_rbThemeBlack);
+            sp.Children.Add(_rbThemeColorized);
             sp.Children.Add(_rbThemeNone);
-            return sp;
+
+            sv.Content = sp;
+            Grid.SetRow(sv, 1);
+            grid.Children.Add(sv);
+            return grid;
         }
 
         // =====================================================================
-        // STEP 3: TYPOGRAPHY
+        // STEP 3: TYPOGRAPHY (BUNDLED + WINDOWS BUILT-IN FONTS)
         // =====================================================================
         private UIElement BuildPage2Typography()
         {
-            var sp = new StackPanel { Margin = new Thickness(24, 14, 24, 8) };
-            sp.Children.Add(MakeSubtitle("Choose a font for your system interface.", 10));
+            var grid = new Grid { Margin = new Thickness(24, 14, 18, 8) };
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            var sub = MakeSubtitle("Choose a font for your system interface.", 10);
+            Grid.SetRow(sub, 0);
+            grid.Children.Add(sub);
+
+            var sv = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(0, 0, 8, 0)
+            };
+            var sp = new StackPanel();
 
             _rbFontManrope = new RadioButton
             {
                 GroupName = "FontChoice",
                 Style = (Style)Resources["CleanSelectCard"],
-                Padding = new Thickness(16, 11, 16, 11),
+                Padding = new Thickness(16, 10, 16, 10),
                 Margin = new Thickness(0, 0, 0, 8),
                 IsChecked = true,
-                Content = MakeFontCardContent("Manrope", "Manrope", "Modern and geometric (bundled)")
+                Content = MakeFontCardContent("Manrope", "Manrope", "Modern geometric typeface (bundled)")
             };
             _rbFontInter = new RadioButton
             {
                 GroupName = "FontChoice",
                 Style = (Style)Resources["CleanSelectCard"],
-                Padding = new Thickness(16, 11, 16, 11),
+                Padding = new Thickness(16, 10, 16, 10),
                 Margin = new Thickness(0, 0, 0, 8),
                 Content = MakeFontCardContent("Inter", "Inter", "Clean neo-grotesque interface font (bundled)")
             };
@@ -487,24 +592,46 @@ namespace Rectify11Neo
             {
                 GroupName = "FontChoice",
                 Style = (Style)Resources["CleanSelectCard"],
-                Padding = new Thickness(16, 11, 16, 11),
+                Padding = new Thickness(16, 10, 16, 10),
                 Margin = new Thickness(0, 0, 0, 8),
-                Content = MakeFontCardContent("Segoe UI", "Segoe UI", "Familiar Windows typography")
+                Content = MakeFontCardContent("Segoe UI", "Segoe UI", "Classic Windows typography")
+            };
+            _rbFontSegoeVar = new RadioButton
+            {
+                GroupName = "FontChoice",
+                Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 10, 16, 10),
+                Margin = new Thickness(0, 0, 0, 8),
+                Content = MakeFontCardContent("Segoe UI Variable Text", "Segoe UI Variable", "Modern Fluent Windows 11 typeface")
+            };
+            _rbFontBahnschrift = new RadioButton
+            {
+                GroupName = "FontChoice",
+                Style = (Style)Resources["CleanSelectCard"],
+                Padding = new Thickness(16, 10, 16, 10),
+                Margin = new Thickness(0, 0, 0, 8),
+                Content = MakeFontCardContent("Bahnschrift", "Bahnschrift", "Condensed technical geometric style")
             };
             _rbFontKeep = new RadioButton
             {
                 GroupName = "FontChoice",
                 Style = (Style)Resources["CleanSelectCard"],
-                Padding = new Thickness(16, 11, 16, 11),
-                Margin = new Thickness(0, 0, 0, 0),
-                Content = MakeFontCardContent("Segoe UI", "Keep current", "Preserve your existing font")
+                Padding = new Thickness(16, 10, 16, 10),
+                Margin = new Thickness(0, 0, 0, 2),
+                Content = MakeFontCardContent("Segoe UI", "Keep current", "Preserve your existing system font")
             };
 
             sp.Children.Add(_rbFontManrope);
             sp.Children.Add(_rbFontInter);
             sp.Children.Add(_rbFontSegoe);
+            sp.Children.Add(_rbFontSegoeVar);
+            sp.Children.Add(_rbFontBahnschrift);
             sp.Children.Add(_rbFontKeep);
-            return sp;
+
+            sv.Content = sp;
+            Grid.SetRow(sv, 1);
+            grid.Children.Add(sv);
+            return grid;
         }
 
         // =====================================================================
@@ -534,10 +661,183 @@ namespace Rectify11Neo
             list.Children.Add(MakeToggleRow(IconWindow,    "MicaForEveryone 2.0",             "Dark Win32 titlebars and Mica window backdrops", true, out _tgMica));
             list.Children.Add(MakeToggleRow(IconTitlebar,  "Elevated Dark Titlebars",         "Darken white titlebars on Admin dialogs & uninstallers", true, out _tgDarkTitlebars));
             list.Children.Add(MakeToggleRow(IconCursor,    "Portable Nilesoft Shell",         "Modern Acrylic right-click context menu", true, out _tgNilesoft));
+
+            // Inline Context Menu Size (Thin / Medium / Wide) & Layout selector under Portable Nilesoft Shell
+            _ctxOptionsPanel = new Border
+            {
+                Background = AppTheme.BgChrome,
+                BorderBrush = AppTheme.BorderSubtle,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 9, 12, 9),
+                Margin = new Thickness(32, 6, 4, 8)
+            };
+            var ctxStack = new StackPanel();
+
+            var sizeRow = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
+            var sizeLbl = new TextBlock
+            {
+                Text = "Menu size",
+                FontSize = 11.8,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = AppTheme.TextSecondary,
+                Width = 82,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DockPanel.SetDock(sizeLbl, Dock.Left);
+            sizeRow.Children.Add(sizeLbl);
+            var sizePills = new WrapPanel { Orientation = Orientation.Horizontal };
+            _rbCtxThin   = new RadioButton { GroupName = "CtxSize", Style = (Style)Resources["SegmentedPill"], Content = "Thin (Compact)" };
+            _rbCtxMedium = new RadioButton { GroupName = "CtxSize", Style = (Style)Resources["SegmentedPill"], Content = "Medium" };
+            _rbCtxWide   = new RadioButton { GroupName = "CtxSize", Style = (Style)Resources["SegmentedPill"], Content = "Wide", IsChecked = true };
+            sizePills.Children.Add(_rbCtxThin);
+            sizePills.Children.Add(_rbCtxMedium);
+            sizePills.Children.Add(_rbCtxWide);
+            sizeRow.Children.Add(sizePills);
+            ctxStack.Children.Add(sizeRow);
+
+            var presetRow = new DockPanel();
+            var presetLbl = new TextBlock
+            {
+                Text = "Menu layout",
+                FontSize = 11.8,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = AppTheme.TextSecondary,
+                Width = 82,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DockPanel.SetDock(presetLbl, Dock.Left);
+            presetRow.Children.Add(presetLbl);
+            var presetPills = new WrapPanel { Orientation = Orientation.Horizontal };
+            _rbCtxBalanced = new RadioButton { GroupName = "CtxPreset", Style = (Style)Resources["SegmentedPill"], Content = "Balanced", IsChecked = true };
+            _rbCtxUltra    = new RadioButton { GroupName = "CtxPreset", Style = (Style)Resources["SegmentedPill"], Content = "Ultra-Minimal" };
+            _rbCtxPower    = new RadioButton { GroupName = "CtxPreset", Style = (Style)Resources["SegmentedPill"], Content = "Power User" };
+            _rbCtxClassic  = new RadioButton { GroupName = "CtxPreset", Style = (Style)Resources["SegmentedPill"], Content = "Classic" };
+            presetPills.Children.Add(_rbCtxBalanced);
+            presetPills.Children.Add(_rbCtxUltra);
+            presetPills.Children.Add(_rbCtxPower);
+            presetPills.Children.Add(_rbCtxClassic);
+            presetRow.Children.Add(presetPills);
+            ctxStack.Children.Add(presetRow);
+
+            var matRow = new DockPanel { Margin = new Thickness(0, 7, 0, 7) };
+            var matLbl = new TextBlock
+            {
+                Text = "Material",
+                FontSize = 11.8,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = AppTheme.TextSecondary,
+                Width = 82,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DockPanel.SetDock(matLbl, Dock.Left);
+            matRow.Children.Add(matLbl);
+            var matPills = new WrapPanel { Orientation = Orientation.Horizontal };
+            _rbCtxAcrylic     = new RadioButton { GroupName = "CtxMat", Style = (Style)Resources["SegmentedPill"], Content = "Acrylic", IsChecked = true };
+            _rbCtxBlur        = new RadioButton { GroupName = "CtxMat", Style = (Style)Resources["SegmentedPill"], Content = "Blur" };
+            _rbCtxTransparent = new RadioButton { GroupName = "CtxMat", Style = (Style)Resources["SegmentedPill"], Content = "Transparent" };
+            _rbCtxSolid       = new RadioButton { GroupName = "CtxMat", Style = (Style)Resources["SegmentedPill"], Content = "Solid" };
+            matPills.Children.Add(_rbCtxAcrylic);
+            matPills.Children.Add(_rbCtxBlur);
+            matPills.Children.Add(_rbCtxTransparent);
+            matPills.Children.Add(_rbCtxSolid);
+            matRow.Children.Add(matPills);
+            ctxStack.Children.Add(matRow);
+
+            var tintRow = new DockPanel();
+            var tintLbl = new TextBlock
+            {
+                Text = "Surface tint",
+                FontSize = 11.8,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = AppTheme.TextSecondary,
+                Width = 82,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DockPanel.SetDock(tintLbl, Dock.Left);
+            tintRow.Children.Add(tintLbl);
+            var tintPills = new WrapPanel { Orientation = Orientation.Horizontal };
+            _rbTintAuto     = new RadioButton { GroupName = "CtxTint", Style = (Style)Resources["SegmentedPill"], Content = "Auto", IsChecked = true };
+            _rbTintDark     = new RadioButton { GroupName = "CtxTint", Style = (Style)Resources["SegmentedPill"], Content = "Dark" };
+            _rbTintOled     = new RadioButton { GroupName = "CtxTint", Style = (Style)Resources["SegmentedPill"], Content = "OLED" };
+            _rbTintMidnight = new RadioButton { GroupName = "CtxTint", Style = (Style)Resources["SegmentedPill"], Content = "Midnight" };
+            _rbTintSlate    = new RadioButton { GroupName = "CtxTint", Style = (Style)Resources["SegmentedPill"], Content = "Slate" };
+            tintPills.Children.Add(_rbTintAuto);
+            tintPills.Children.Add(_rbTintDark);
+            tintPills.Children.Add(_rbTintOled);
+            tintPills.Children.Add(_rbTintMidnight);
+            tintPills.Children.Add(_rbTintSlate);
+            tintRow.Children.Add(tintPills);
+            ctxStack.Children.Add(tintRow);
+
+            _ctxOptionsPanel.Child = ctxStack;
+            list.Children.Add(_ctxOptionsPanel);
+
+            _tgNilesoft.Checked   += (s, e) => { _ctxOptionsPanel.Visibility = Visibility.Visible; };
+            _tgNilesoft.Unchecked += (s, e) => { _ctxOptionsPanel.Visibility = Visibility.Collapsed; };
+
             list.Children.Add(MakeToggleRow(IconCleanMenu, "Clean Context Menu",              "Hide Visual Studio & Git entries from right-click menu", true, out _tgCleanCtx));
+            list.Children.Add(MakeToggleRow(IconFolder,    "File Explorer MicaBar",           "Modern translucent Mica titlebar & command bar in Explorer", true, out _tgMicaBar));
             list.Children.Add(MakeToggleRow(IconTaskbar,   "Seamless Translucent Taskbar",    "Full-width frosted dark Windows 11 taskbar", true, out _tgTaskbar));
             list.Children.Add(MakeToggleRow(IconSparkle,   "Cursors, Avatars & MMC Fix",      "Rectify11 cursors, account pictures & High-DPI manifest", true, out _tgExtras));
-            list.Children.Add(MakeToggleRow(IconWrench,    "Companion Dark UI Fixes",         "Fix white installers, Shut Down banner, browser inputs & lists", true, out _tgCompanion));
+
+            _cursorOptionsPanel = new Border
+            {
+                Background = AppTheme.BgChrome,
+                BorderBrush = AppTheme.BorderSubtle,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 8, 12, 8),
+                Margin = new Thickness(32, 6, 4, 8)
+            };
+            var curRow = new DockPanel();
+            var curLbl = new TextBlock { Text = "Cursors", FontSize = 11.8, FontWeight = FontWeights.SemiBold, Foreground = AppTheme.TextSecondary, Width = 82, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(curLbl, Dock.Left);
+            curRow.Children.Add(curLbl);
+            var curPills = new WrapPanel { Orientation = Orientation.Horizontal };
+            _rbCurDark    = new RadioButton { GroupName = "CurScheme", Style = (Style)Resources["SegmentedPill"], Content = "Rectify11 Dark", IsChecked = true };
+            _rbCurLight   = new RadioButton { GroupName = "CurScheme", Style = (Style)Resources["SegmentedPill"], Content = "Rectify11 Light" };
+            _rbCurDefault = new RadioButton { GroupName = "CurScheme", Style = (Style)Resources["SegmentedPill"], Content = "Windows Default" };
+            curPills.Children.Add(_rbCurDark);
+            curPills.Children.Add(_rbCurLight);
+            curPills.Children.Add(_rbCurDefault);
+            curRow.Children.Add(curPills);
+            _cursorOptionsPanel.Child = curRow;
+            list.Children.Add(_cursorOptionsPanel);
+            _tgExtras.Checked   += (s, e) => { _cursorOptionsPanel.Visibility = Visibility.Visible; };
+            _tgExtras.Unchecked += (s, e) => { _cursorOptionsPanel.Visibility = Visibility.Collapsed; };
+
+            list.Children.Add(MakeToggleRow(IconSparkle,   "Rectify11 Sound Scheme",          "Refreshed Dark & Default Windows 11 notification and logon sounds", true, out _tgSounds));
+
+            _soundOptionsPanel = new Border
+            {
+                Background = AppTheme.BgChrome,
+                BorderBrush = AppTheme.BorderSubtle,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 8, 12, 8),
+                Margin = new Thickness(32, 6, 4, 8)
+            };
+            var sndRow = new DockPanel();
+            var sndLbl = new TextBlock { Text = "Sounds", FontSize = 11.8, FontWeight = FontWeights.SemiBold, Foreground = AppTheme.TextSecondary, Width = 82, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(sndLbl, Dock.Left);
+            sndRow.Children.Add(sndLbl);
+            var sndPills = new WrapPanel { Orientation = Orientation.Horizontal };
+            _rbSndDark    = new RadioButton { GroupName = "SndScheme", Style = (Style)Resources["SegmentedPill"], Content = "Rectified Dark", IsChecked = true };
+            _rbSndLight   = new RadioButton { GroupName = "SndScheme", Style = (Style)Resources["SegmentedPill"], Content = "Rectified" };
+            _rbSndDefault = new RadioButton { GroupName = "SndScheme", Style = (Style)Resources["SegmentedPill"], Content = "Windows Default" };
+            sndPills.Children.Add(_rbSndDark);
+            sndPills.Children.Add(_rbSndLight);
+            sndPills.Children.Add(_rbSndDefault);
+            sndRow.Children.Add(sndPills);
+            _soundOptionsPanel.Child = sndRow;
+            list.Children.Add(_soundOptionsPanel);
+            _tgSounds.Checked   += (s, e) => { _soundOptionsPanel.Visibility = Visibility.Visible; };
+            _tgSounds.Unchecked += (s, e) => { _soundOptionsPanel.Visibility = Visibility.Collapsed; };
+
+            list.Children.Add(MakeToggleRow(IconWrench,    "White Installers & Banner Fix",   "Fix white setup wizards, menus & Shut Down Windows logo", true, out _tgMicaTextFix));
+            list.Children.Add(MakeToggleRow(IconWrench,    "Browser Form Field Fix",          "Fix dark inputs with black text in Edge, Chrome & Firefox", true, out _tgBrowserFix));
+            list.Children.Add(MakeToggleRow(IconWrench,    "Legacy Dark List Selection Fix",  "Darken bright pale-blue selected rows in legacy Win32 apps", true, out _tgListFix));
             list.Children.Add(MakeToggleRow(IconWindow,    "Control Center Desktop Shortcut", "Also add Rectify11 Neo Control Center shortcut on Desktop (always in Start Menu & Control Panel)", true, out _tgDesktopShortcut, false));
 
             sv.Content = list;
@@ -998,27 +1298,123 @@ namespace Rectify11Neo
             else if (_page == 7) Close();
         }
 
+        private string GetSelectedThemeLabel()
+        {
+            if (_rbThemeDark.IsChecked == true) return "Neo Dark";
+            if (_rbThemeLight.IsChecked == true) return "Neo Light";
+            if (_rbThemeBlack.IsChecked == true) return "Neo Black (OLED)";
+            if (_rbThemeColorized.IsChecked == true) return "Dark Colorized";
+            return "Keep current";
+        }
+
+        private string GetSelectedThemeArg()
+        {
+            if (_rbThemeDark.IsChecked == true) return "Rectify11NeoDark";
+            if (_rbThemeLight.IsChecked == true) return "Rectify11NeoLight";
+            if (_rbThemeBlack.IsChecked == true) return "Rectify11NeoBlack";
+            if (_rbThemeColorized.IsChecked == true) return "Rectify11NeoColorized";
+            return "None";
+        }
+
+        private string GetSelectedFontLabel()
+        {
+            if (_rbFontManrope.IsChecked == true) return "Manrope";
+            if (_rbFontInter.IsChecked == true) return "Inter";
+            if (_rbFontSegoe.IsChecked == true) return "Segoe UI";
+            if (_rbFontSegoeVar.IsChecked == true) return "Segoe UI Variable";
+            if (_rbFontBahnschrift.IsChecked == true) return "Bahnschrift";
+            return "Keep current";
+        }
+
+        private string GetSelectedFontArg()
+        {
+            if (_rbFontManrope.IsChecked == true) return "Manrope";
+            if (_rbFontInter.IsChecked == true) return "Inter";
+            if (_rbFontSegoe.IsChecked == true) return "SegoeUI";
+            if (_rbFontSegoeVar.IsChecked == true) return "SegoeUIVariable";
+            if (_rbFontBahnschrift.IsChecked == true) return "Bahnschrift";
+            return "KeepCurrent";
+        }
+
+        private string GetSelectedCtxSizeArg()
+        {
+            if (_rbCtxThin.IsChecked == true) return "Compact";
+            if (_rbCtxMedium.IsChecked == true) return "Medium";
+            return "Wide";
+        }
+
+        private string GetSelectedCtxPresetArg()
+        {
+            if (_rbCtxUltra.IsChecked == true) return "Ultra";
+            if (_rbCtxPower.IsChecked == true) return "Power";
+            if (_rbCtxClassic.IsChecked == true) return "Classic";
+            return "Balanced";
+        }
+
+        private string GetSelectedCtxMaterialArg()
+        {
+            if (_rbCtxBlur.IsChecked == true) return "Blur";
+            if (_rbCtxTransparent.IsChecked == true) return "Transparent";
+            if (_rbCtxSolid.IsChecked == true) return "Solid";
+            return "Acrylic";
+        }
+
+        private string GetSelectedCtxTintArg()
+        {
+            if (_rbTintDark.IsChecked == true) return "NeutralDark";
+            if (_rbTintOled.IsChecked == true) return "OledBlack";
+            if (_rbTintMidnight.IsChecked == true) return "MidnightBlue";
+            if (_rbTintSlate.IsChecked == true) return "SlateGray";
+            return "Auto";
+        }
+
+        private string GetSelectedCursorArg()
+        {
+            if (_rbCurLight.IsChecked == true) return "Light";
+            if (_rbCurDefault.IsChecked == true) return "Default";
+            return "Dark";
+        }
+
+        private string GetSelectedSoundArg()
+        {
+            if (_rbSndLight.IsChecked == true) return "Recti0";
+            if (_rbSndDefault.IsChecked == true) return "Default";
+            return "RectiDark";
+        }
+
         private void RefreshReviewSummary()
         {
-            _revThemeVal.Text = (_rbThemeDark.IsChecked == true) ? "Rectify11 Neo Dark" : "Keep current";
-            _revFontVal.Text  = (_rbFontManrope.IsChecked == true) ? "Manrope"
-                              : (_rbFontInter.IsChecked == true) ? "Inter"
-                              : (_rbFontSegoe.IsChecked == true) ? "Segoe UI"
-                              : "Keep current";
+            _revThemeVal.Text = GetSelectedThemeLabel();
+            _revFontVal.Text  = GetSelectedFontLabel();
+
+            string ctxChipLabel = string.Format("Context Menu ({0}, {1}, {2})",
+                (_rbCtxThin.IsChecked == true) ? "Thin" : (_rbCtxMedium.IsChecked == true) ? "Medium" : "Wide",
+                (_rbCtxUltra.IsChecked == true) ? "Ultra" : (_rbCtxPower.IsChecked == true) ? "Power" : (_rbCtxClassic.IsChecked == true) ? "Classic" : "Balanced",
+                GetSelectedCtxMaterialArg());
+
+            string curChipLabel = string.Format("Cursors ({0})",
+                (_rbCurLight.IsChecked == true) ? "Light" : (_rbCurDefault.IsChecked == true) ? "Default" : "Dark");
+
+            string sndChipLabel = string.Format("Sounds ({0})",
+                (_rbSndLight.IsChecked == true) ? "Rectified" : (_rbSndDefault.IsChecked == true) ? "Default" : "Dark");
 
             var items = new[]
             {
                 new KeyValuePair<string, CheckBox>("Restore Point", _tgRestore),
                 new KeyValuePair<string, CheckBox>("SecureUxTheme 4.0", _tgSecureUx),
-                new KeyValuePair<string, CheckBox>("Dark Themes", _tgThemes),
+                new KeyValuePair<string, CheckBox>("Themes & Wallpaper", _tgThemes),
                 new KeyValuePair<string, CheckBox>("Windhawk & Icons", _tgIconsWh),
                 new KeyValuePair<string, CheckBox>("MicaForEveryone", _tgMica),
                 new KeyValuePair<string, CheckBox>("Dark Titlebars", _tgDarkTitlebars),
-                new KeyValuePair<string, CheckBox>("Nilesoft Shell", _tgNilesoft),
+                new KeyValuePair<string, CheckBox>(ctxChipLabel, _tgNilesoft),
                 new KeyValuePair<string, CheckBox>("Clean Context Menu", _tgCleanCtx),
+                new KeyValuePair<string, CheckBox>("Explorer MicaBar", _tgMicaBar),
                 new KeyValuePair<string, CheckBox>("Translucent Taskbar", _tgTaskbar),
-                new KeyValuePair<string, CheckBox>("Cursors & MMC", _tgExtras),
-                new KeyValuePair<string, CheckBox>("Dark UI Fixes", _tgCompanion),
+                new KeyValuePair<string, CheckBox>(curChipLabel, _tgExtras),
+                new KeyValuePair<string, CheckBox>(sndChipLabel, _tgSounds),
+                new KeyValuePair<string, CheckBox>("Installers & Banner Fix", _tgMicaTextFix),
+                new KeyValuePair<string, CheckBox>("Browser Input Fix", _tgBrowserFix),
+                new KeyValuePair<string, CheckBox>("Legacy List Fix", _tgListFix),
                 new KeyValuePair<string, CheckBox>("Desktop Shortcut", _tgDesktopShortcut)
             };
 
@@ -1096,26 +1492,34 @@ namespace Rectify11Neo
                 return;
             }
 
-            string themeArg = (_rbThemeDark.IsChecked == true) ? "Rectify11NeoDark" : "None";
-            string fontArg  = (_rbFontManrope.IsChecked == true) ? "Manrope"
-                            : (_rbFontInter.IsChecked == true) ? "Inter"
-                            : (_rbFontSegoe.IsChecked == true) ? "SegoeUI" : "KeepCurrent";
+            string themeArg = GetSelectedThemeArg();
+            string fontArg  = GetSelectedFontArg();
 
             var args = new List<string>();
             if (_tgRestore.IsChecked == true)       args.Add("-CreateRestorePoint");
             if (_tgSecureUx.IsChecked == true)      args.Add("-InstallSecureUxTheme");
             if (_tgThemes.IsChecked == true)        args.Add("-InstallThemes");
-            if (_tgIconsWh.IsChecked == true || _tgDarkTitlebars.IsChecked == true) args.Add("-InstallWindhawkAndIcons");
+            if (_tgIconsWh.IsChecked == true || _tgDarkTitlebars.IsChecked == true || _tgMicaBar.IsChecked == true || _tgTaskbar.IsChecked == true) args.Add("-InstallWindhawkAndIcons");
             if (_tgDarkTitlebars.IsChecked == true) args.Add("-EnableDarkTitlebars");
             if (_tgMica.IsChecked == true)          args.Add("-InstallMicaForEveryone");
             if (_tgNilesoft.IsChecked == true)      args.Add("-InstallNilesoftShell");
             if (_tgCleanCtx.IsChecked == true)      args.Add("-CleanContextMenu");
+            if (_tgMicaBar.IsChecked == true)       args.Add("-EnableExplorerMicaBar");
             if (_tgTaskbar.IsChecked == true)       args.Add("-EnableTranslucentTaskbar");
             if (_tgExtras.IsChecked == true)          args.Add("-InstallExtras");
-            if (_tgCompanion.IsChecked == true)       args.Add("-StageCompanionMods");
+            if (_tgSounds.IsChecked == true)          args.Add("-InstallSounds");
+            if (_tgMicaTextFix.IsChecked == true)   args.Add("-EnableMicaTextFix");
+            if (_tgBrowserFix.IsChecked == true)    args.Add("-EnableBrowserFix");
+            if (_tgListFix.IsChecked == true)       args.Add("-EnableListFix");
             if (_tgDesktopShortcut.IsChecked == true) args.Add("-CreateDesktopShortcut");
             args.Add("-ApplyTheme " + themeArg);
             args.Add("-SystemFont " + fontArg);
+            args.Add("-ContextMenuSize " + GetSelectedCtxSizeArg());
+            args.Add("-ContextMenuPreset " + GetSelectedCtxPresetArg());
+            args.Add("-ContextMenuMaterial " + GetSelectedCtxMaterialArg());
+            args.Add("-ContextMenuTint " + GetSelectedCtxTintArg());
+            args.Add("-CursorScheme " + GetSelectedCursorArg());
+            args.Add("-SoundScheme " + GetSelectedSoundArg());
 
             await ExecuteEngineAsync("Installing Rectify11 Neo", "Install-Rectify11Neo.ps1", string.Join(" ", args.ToArray()));
         }
@@ -1243,7 +1647,7 @@ namespace Rectify11Neo
                     ? "UI Preview finished cleanly! Nothing was modified on your PC. Click 'Restart Tour' to review again."
                     : (_lastWasUninstall
                         ? "Rectify11 Neo has been removed and stock Windows 11 defaults restored. Restart your PC now to finish clearing Windhawk and complete cleanup."
-                        : "Rectify11 Neo is installed. You must restart your PC now so SecureUxTheme, dark themes, and fonts apply properly — changes take full effect after restart.");
+                        : "Rectify11 Neo is installed. Use Restart (not Shut down) now so SecureUxTheme, dark themes, and fonts apply properly — changes take full effect after a true restart.");
                 _btnReboot.Style = (Style)Resources["PrimaryPillBtn"];
                 _btnReboot.Visibility = Visibility.Visible;
             }
@@ -1331,7 +1735,11 @@ namespace Rectify11Neo
             var aa = new TextBlock
             {
                 Text = "Aa",
-                FontFamily = new FontFamily(previewFontFamily + ", Segoe UI"),
+                FontFamily = previewFontFamily.Equals("Manrope", StringComparison.OrdinalIgnoreCase)
+                    ? AppTheme.UiFont
+                    : (previewFontFamily.Equals("Inter", StringComparison.OrdinalIgnoreCase)
+                        ? AppTheme.InterPreviewFont
+                        : new FontFamily(previewFontFamily + ", Segoe UI")),
                 FontSize = 24,
                 FontWeight = FontWeights.Normal,
                 Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1D2430")),

@@ -108,7 +108,7 @@ namespace Rectify11Neo
             new Uri("pack://application:,,,/"), "./Rectify11-Neo-Stub;component/fonts/#Inter");
         private static readonly FontFamily FluentIconFont = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
 
-        public ControlCenterWindow()
+        public ControlCenterWindow(int initialTab = 1)
         {
             Title = "Rectify11 Neo Control Center";
             Width = 880;
@@ -138,7 +138,7 @@ namespace Rectify11Neo
 
             SourceInitialized += (s, e) => ApplyDwmWindowChrome();
             SetStatus("Ready");
-            SelectTab(1);
+            SelectTab(initialTab >= 0 && initialTab < _tabPages.Length ? initialTab : 1);
             SystemEvents.UserPreferenceChanged += OnWindowsPreferenceChanged;
             Closed += (s, e) => SystemEvents.UserPreferenceChanged -= OnWindowsPreferenceChanged;
         }
@@ -1515,8 +1515,11 @@ import 'imports/taskbar.nss'
                 out body);
 
             string activeMs = Diagnostics.Scan().ActiveTheme ?? "";
+            string fullDllPath = "";
+            try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\ThemeManager")) fullDllPath = k != null ? Convert.ToString(k.GetValue("DllName")) : ""; } catch { }
             if (activeMs.Equals("Black.msstyles", StringComparison.OrdinalIgnoreCase)) _selectedThemeKey = "neo_black";
             else if (activeMs.Equals("DarkColorized.msstyles", StringComparison.OrdinalIgnoreCase)) _selectedThemeKey = "neo_color";
+            else if (fullDllPath.IndexOf(@"Rectified\Aero.msstyles", StringComparison.OrdinalIgnoreCase) >= 0) _selectedThemeKey = "neo_light";
             else if (activeMs.Equals("Aero.msstyles", StringComparison.OrdinalIgnoreCase)) _selectedThemeKey = "stock";
             else _selectedThemeKey = "neo_dark";
             _savedThemeKey = _selectedThemeKey;
@@ -1608,10 +1611,11 @@ import 'imports/taskbar.nss'
 
             var defs = new[]
             {
-                Tuple.Create("neo_dark",  "\uE708", "Neo Dark",         "Balanced dark visual style", @"C:\Windows\Resources\Themes\darkrectified.theme"),
-                Tuple.Create("neo_black", "\uE7F4", "Neo Black (OLED)", "Pure black surfaces",        @"C:\Windows\Resources\Themes\black.theme"),
-                Tuple.Create("neo_color", "\uE790", "Dark Colorized",   "Follows Windows accent color", @"C:\Windows\Resources\Themes\darkcolorized.theme"),
-                Tuple.Create("stock",     "\uE770", "Windows Default",  "Original Windows appearance", @"C:\Windows\Resources\Themes\dark.theme")
+                Tuple.Create("neo_dark",  "\uE708", "Neo Dark",         "Balanced dark visual style",            @"C:\Windows\Resources\Themes\darkrectified.theme"),
+                Tuple.Create("neo_light", "\uE706", "Neo Light",        "Clean light visual style & Light Bloom", @"C:\Windows\Resources\Themes\lightrectified.theme"),
+                Tuple.Create("neo_black", "\uE7F4", "Neo Black (OLED)", "Pure black surfaces",                   @"C:\Windows\Resources\Themes\black.theme"),
+                Tuple.Create("neo_color", "\uE790", "Dark Colorized",   "Follows Windows accent color",          @"C:\Windows\Resources\Themes\darkcolorized.theme"),
+                Tuple.Create("stock",     "\uE770", "Windows Default",  "Original Windows appearance",           @"C:\Windows\Resources\Themes\dark.theme")
             };
 
             for (int i = 0; i < defs.Length; i++)
@@ -1658,6 +1662,15 @@ import 'imports/taskbar.nss'
                     (byte)(24 + accent.R * 0.19), (byte)(24 + accent.G * 0.19), (byte)(24 + accent.B * 0.19)));
                 _thmSidebar.Background = _thmTitleBar.Background;
             }
+            else if (_selectedThemeKey == "neo_light")
+            {
+                grad.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString("#C7E0F9"), 0));
+                grad.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString("#6CA8EA"), 1));
+                _thmWindow.Background = Brush("#F6F6F6");
+                _thmWindow.BorderBrush = Brush("#D0D5DD");
+                _thmTitleBar.Background = Brush("#EDEDED");
+                _thmSidebar.Background = Brush("#F0F2F5");
+            }
             else if (_selectedThemeKey == "stock")
             {
                 grad.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString("#183054"), 0));
@@ -1687,6 +1700,7 @@ import 'imports/taskbar.nss'
 
         private string GetThemeFile()
         {
+            if (_selectedThemeKey == "neo_light") return @"C:\Windows\Resources\Themes\lightrectified.theme";
             if (_selectedThemeKey == "neo_black") return @"C:\Windows\Resources\Themes\black.theme";
             if (_selectedThemeKey == "neo_color") return @"C:\Windows\Resources\Themes\darkcolorized.theme";
             if (_selectedThemeKey == "stock") return @"C:\Windows\Resources\Themes\dark.theme";
@@ -1727,9 +1741,9 @@ import 'imports/taskbar.nss'
             {
                 try
                 {
-                    bool isStock = selectedKey == "stock";
+                    bool useDarkWin32 = selectedKey != "stock" && selectedKey != "neo_light";
                     string detail;
-                    bool ok = ThemeApplier.ApplyThemeSilently(file, !isStock, out detail);
+                    bool ok = ThemeApplier.ApplyThemeSilently(file, useDarkWin32, out detail);
                     Dispatcher.Invoke(() =>
                     {
                         if (ok) _savedThemeKey = selectedKey;
@@ -2058,19 +2072,61 @@ import 'imports/taskbar.nss'
             AddWhToggleRow(extraFixes, "\uE90F", "local@r11-mica-textfix",          "White Installers & Shut Down Banner Fix","Fixes white setup wizards, checkboxes, menus & Shut Down Windows logo", true);
             AddWhToggleRow(extraFixes, "\uE774", "local@r11-browser-fix",           "Browser Form Field Fix",                "Fixes dark inputs with black text in Edge, Chrome & Firefox", true);
             AddWhToggleRow(extraFixes, "\uE8FD", "local@r11-listfix",               "Legacy Dark List Selection Fix",        "Darkens bright pale-blue selected list rows in legacy Win32 apps", true);
-            AddWhToggleRow(extraFixes, "\uE737", "local@r11-dark-titlebar",         "Elevated Dark Titlebars",               "Darkens Admin dialogs, Regedit, MMC & uninstallers", false);
+            AddWhToggleRow(extraFixes, "\uE737", "local@r11-dark-titlebar",         "Elevated Dark Titlebars",               "Darkens Admin dialogs, Regedit, MMC & uninstallers", true);
+            AddWhToggleRow(extraFixes, "\uE767", "logon-logoff-shutdown-sounds",    "Logon, Logoff & Shutdown Sounds",       "Plays Rectify11 startup, logon, logoff & shutdown audio cues", false);
 
-            bool showTray = ReadWhHideTray() == 0;
-            var trayCb = new CheckBox { Style = (Style)Resources["W11Toggle"], IsChecked = showTray };
+            bool hasWhUi = HasWindhawkUi();
+            bool showTray = hasWhUi && ReadWhHideTray() == 0;
+            var trayCb = new CheckBox { Style = (Style)Resources["W11Toggle"], IsChecked = showTray, IsEnabled = hasWhUi };
             trayCb.Checked   += (s, e) => { WriteWhHideTray(0); SetStatus("Windhawk tray icon enabled — takes effect after restarting your PC."); };
             trayCb.Unchecked += (s, e) => { WriteWhHideTray(1); SetStatus("Windhawk tray icon hidden — takes effect after restarting your PC."); };
-            rows.Children.Add(MakeGroupedControlRow("\uE91C", "Show Windhawk Icon in System Tray", "Keep the Windhawk icon visible in your taskbar tray", trayCb));
+            var trayRow = MakeGroupedControlRow(
+                "\uE91C",
+                "Show Windhawk Icon in System Tray",
+                hasWhUi
+                    ? "Keep the Windhawk icon visible in your taskbar tray"
+                    : "Not available in lightweight headless mode (manage mods above)",
+                trayCb);
+            if (!hasWhUi) trayRow.Opacity = 0.55;
+            rows.Children.Add(trayRow);
+
+            if (Directory.Exists(@"C:\Windows\Media\Rectified"))
+            {
+                body.Children.Add(MakeGroupHeading("Sound scheme"));
+                StackPanel sndRows;
+                body.Children.Add(MakeGroupedCardContainer(out sndRows));
+                var cbSounds = new ComboBox { Style = (Style)Resources["W11Combo"] };
+                cbSounds.Items.Add("Rectified Dark");
+                cbSounds.Items.Add("Rectified");
+                cbSounds.Items.Add("Windows Default");
+                string curScheme = ReadActiveSoundScheme();
+                cbSounds.SelectedIndex = curScheme.Equals("RectiDark", StringComparison.OrdinalIgnoreCase) ? 0
+                                       : curScheme.Equals("Recti0", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+                cbSounds.SelectionChanged += (s, e) =>
+                {
+                    string[] map = { "RectiDark", "Recti0", ".Default" };
+                    if (cbSounds.SelectedIndex >= 0) ApplySoundScheme(map[cbSounds.SelectedIndex]);
+                };
+                sndRows.Children.Add(MakeGroupedControlRow("\uE767", "Windows sound scheme", "Switch live between Rectified Dark, Rectified, or stock Windows sounds", cbSounds));
+            }
 
             body.Children.Add(MakeGroupHeading("Tools"));
             var btnRow = new WrapPanel();
-            var btnWh = new Button { Content = "Open Windhawk", Style = (Style)Resources["W11StdBtn"], Margin = new Thickness(0, 0, 10, 6) };
+            var btnWh = new Button
+            {
+                Content = "Open Windhawk",
+                Style = (Style)Resources["W11StdBtn"],
+                Margin = new Thickness(0, 0, 10, 6),
+                IsEnabled = hasWhUi,
+                ToolTip = hasWhUi ? "Open Windhawk UI" : "Windhawk runs headless in this offline build (manage mods above)"
+            };
             btnWh.Click += (s, e) =>
             {
+                if (!HasWindhawkUi())
+                {
+                    SetStatus("Windhawk runs headless in this offline build — manage mods in Tweaks & Fixes.", "pending");
+                    return;
+                }
                 string exe = System.IO.Path.Combine(WhDir, "windhawk.exe");
                 if (File.Exists(exe)) Process.Start(exe);
                 else SetStatus("Portable Windhawk not found.", "error");
@@ -2126,6 +2182,16 @@ import 'imports/taskbar.nss'
             catch { }
         }
 
+        private static bool HasWindhawkUi()
+        {
+            try
+            {
+                string uiDir = System.IO.Path.Combine(WhDir, "UI");
+                return Directory.Exists(uiDir) && Directory.EnumerateFiles(uiDir, "*.exe").Any();
+            }
+            catch { return false; }
+        }
+
         private static int ReadWhHideTray()
         {
             try
@@ -2155,6 +2221,52 @@ import 'imports/taskbar.nss'
                 File.WriteAllText(p, txt, Encoding.Unicode);
             }
             catch { }
+        }
+
+        private static string ReadActiveSoundScheme()
+        {
+            try
+            {
+                using (var k = Registry.CurrentUser.OpenSubKey(@"AppEvents\Schemes"))
+                    return k != null ? Convert.ToString(k.GetValue("")) ?? ".Default" : ".Default";
+            }
+            catch { return ".Default"; }
+        }
+
+        private void ApplySoundScheme(string schemeKey)
+        {
+            try
+            {
+                using (var apps = Registry.CurrentUser.OpenSubKey(@"AppEvents\Schemes\Apps\.Default", true))
+                {
+                    if (apps != null)
+                    {
+                        foreach (string evName in apps.GetSubKeyNames())
+                        {
+                            using (var evKey = apps.OpenSubKey(evName, true))
+                            {
+                                if (evKey == null) continue;
+                                using (var srcKey = evKey.OpenSubKey(schemeKey))
+                                {
+                                    if (srcKey == null) continue;
+                                    string val = Convert.ToString(srcKey.GetValue("")) ?? "";
+                                    using (var curKey = evKey.CreateSubKey(".Current"))
+                                    {
+                                        if (curKey != null) curKey.SetValue("", val);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                using (var s = Registry.CurrentUser.OpenSubKey(@"AppEvents\Schemes", true))
+                {
+                    if (s != null) s.SetValue("", schemeKey);
+                }
+                string label = schemeKey == "RectiDark" ? "Rectified Dark" : (schemeKey == "Recti0" ? "Rectified" : "Windows Default");
+                SetStatus("Applied sound scheme: " + label);
+            }
+            catch (Exception ex) { SetStatus("Failed to switch sound scheme: " + ex.Message, "error"); }
         }
 
         private void RestartExplorerAsync(string doneMsg = "Explorer restarted.")

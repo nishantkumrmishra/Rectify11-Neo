@@ -10,6 +10,7 @@ namespace Rectify11Neo
         public static readonly SolidColorBrush BgWhite       = Freeze("#FFFFFF");
         public static readonly SolidColorBrush BgChrome      = Freeze("#F9FAFB");
         public static readonly SolidColorBrush BgInfo        = Freeze("#F0F6FE");
+        public static readonly SolidColorBrush BorderInfo    = Freeze("#B8D4F5");
         public static readonly SolidColorBrush BorderSubtle  = Freeze("#E6E8EC");
         public static readonly SolidColorBrush TextPrimary   = Freeze("#111418");
         public static readonly SolidColorBrush TextSecondary = Freeze("#636B76");
@@ -20,6 +21,13 @@ namespace Rectify11Neo
         public static readonly SolidColorBrush WarnFg        = Freeze("#9D5D00");
         public static readonly SolidColorBrush DangerBg      = Freeze("#FDECEC");
         public static readonly SolidColorBrush DangerFg      = Freeze("#C42B1C");
+
+        // Use embedded WPF pack:// Manrope resources so deleting C:\Windows\Fonts\Manrope-*.ttf
+        // during Uninstall can never cause blank SemiBold/Regular text on the Complete screen.
+        public static readonly FontFamily UiFont = new FontFamily(
+            new Uri("pack://application:,,,/"), "./Rectify11-Neo-Stub;component/fonts/#Manrope, Segoe UI Variable Text, Segoe UI");
+        public static readonly FontFamily InterPreviewFont = new FontFamily(
+            new Uri("pack://application:,,,/"), "./Rectify11-Neo-Stub;component/fonts/#Inter, Segoe UI");
 
         private static SolidColorBrush Freeze(string hex)
         {
@@ -97,7 +105,7 @@ namespace Rectify11Neo
     <Style x:Key='PrimaryPillBtn' TargetType='Button'>
         <Setter Property='Background' Value='#0067C0'/>
         <Setter Property='Foreground' Value='#FFFFFF'/>
-        <Setter Property='FontFamily' Value='Manrope, Segoe UI Variable Text, Segoe UI'/>
+        <Setter Property='FontFamily' Value='{DynamicResource AppUiFont}'/>
         <Setter Property='FontSize' Value='13.5'/>
         <Setter Property='FontWeight' Value='SemiBold'/>
         <Setter Property='Padding' Value='24,0'/>
@@ -133,7 +141,7 @@ namespace Rectify11Neo
     <Style x:Key='SecondaryPillBtn' TargetType='Button'>
         <Setter Property='Background' Value='#FFFFFF'/>
         <Setter Property='Foreground' Value='#111418'/>
-        <Setter Property='FontFamily' Value='Manrope, Segoe UI Variable Text, Segoe UI'/>
+        <Setter Property='FontFamily' Value='{DynamicResource AppUiFont}'/>
         <Setter Property='FontSize' Value='13.5'/>
         <Setter Property='Padding' Value='20,0'/>
         <Setter Property='MinWidth' Value='86'/>
@@ -167,7 +175,7 @@ namespace Rectify11Neo
     <Style x:Key='DangerPillBtn' TargetType='Button'>
         <Setter Property='Background' Value='#C42B1C'/>
         <Setter Property='Foreground' Value='#FFFFFF'/>
-        <Setter Property='FontFamily' Value='Manrope, Segoe UI Variable Text, Segoe UI'/>
+        <Setter Property='FontFamily' Value='{DynamicResource AppUiFont}'/>
         <Setter Property='FontSize' Value='13.5'/>
         <Setter Property='FontWeight' Value='SemiBold'/>
         <Setter Property='Padding' Value='24,0'/>
@@ -197,7 +205,7 @@ namespace Rectify11Neo
     <Style x:Key='LinkBtn' TargetType='Button'>
         <Setter Property='Background' Value='Transparent'/>
         <Setter Property='Foreground' Value='#0067C0'/>
-        <Setter Property='FontFamily' Value='Manrope, Segoe UI Variable Text, Segoe UI'/>
+        <Setter Property='FontFamily' Value='{DynamicResource AppUiFont}'/>
         <Setter Property='FontSize' Value='12'/>
         <Setter Property='Cursor' Value='Hand'/>
         <Setter Property='BorderThickness' Value='0'/>
@@ -219,7 +227,7 @@ namespace Rectify11Neo
     <Style x:Key='CleanSelectCard' TargetType='RadioButton'>
         <Setter Property='Cursor' Value='Hand'/>
         <Setter Property='Foreground' Value='#111418'/>
-        <Setter Property='FontFamily' Value='Manrope, Segoe UI Variable Text, Segoe UI'/>
+        <Setter Property='FontFamily' Value='{DynamicResource AppUiFont}'/>
         <Setter Property='Margin' Value='0,0,0,12'/>
         <Setter Property='Padding' Value='18,16'/>
         <Setter Property='Template'>
@@ -296,6 +304,39 @@ namespace Rectify11Neo
         </Setter>
     </Style>
 
+    <!-- Compact Segmented Choice Pill (Context Menu Size & Layout) -->
+    <Style x:Key='SegmentedPill' TargetType='RadioButton'>
+        <Setter Property='Cursor' Value='Hand'/>
+        <Setter Property='Foreground' Value='#3A4250'/>
+        <Setter Property='FontFamily' Value='{DynamicResource AppUiFont}'/>
+        <Setter Property='FontSize' Value='11.8'/>
+        <Setter Property='FontWeight' Value='Medium'/>
+        <Setter Property='Margin' Value='0,0,6,0'/>
+        <Setter Property='Padding' Value='10,5'/>
+        <Setter Property='Template'>
+            <Setter.Value>
+                <ControlTemplate TargetType='RadioButton'>
+                    <Border x:Name='pill' Background='#FFFFFF' BorderBrush='#D9DDE4' BorderThickness='1'
+                            CornerRadius='6' Padding='{TemplateBinding Padding}'>
+                        <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property='IsMouseOver' Value='True'>
+                            <Setter TargetName='pill' Property='Background' Value='#F3F7FC'/>
+                            <Setter TargetName='pill' Property='BorderBrush' Value='#A9C9EC'/>
+                        </Trigger>
+                        <Trigger Property='IsChecked' Value='True'>
+                            <Setter TargetName='pill' Property='Background' Value='#EBF4FD'/>
+                            <Setter TargetName='pill' Property='BorderBrush' Value='#0067C0'/>
+                            <Setter Property='Foreground' Value='#005AA8'/>
+                            <Setter Property='FontWeight' Value='SemiBold'/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType='ScrollBar'>
         <Setter Property='Width' Value='5'/>
         <Setter Property='MinWidth' Value='5'/>
@@ -320,7 +361,9 @@ namespace Rectify11Neo
     </Style>
 
 </ResourceDictionary>";
-            return (ResourceDictionary)XamlReader.Parse(xaml);
+            var dict = (ResourceDictionary)XamlReader.Parse(xaml);
+            dict["AppUiFont"] = UiFont;
+            return dict;
         }
     }
 }

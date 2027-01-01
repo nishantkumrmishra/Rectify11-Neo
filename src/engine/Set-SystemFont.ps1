@@ -5,7 +5,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('Manrope', 'Inter', 'SegoeUI', 'KeepCurrent')]
+    [ValidateSet('Manrope', 'Inter', 'SegoeUI', 'SegoeUIVariable', 'Bahnschrift', 'KeepCurrent')]
     [string]$FontPreset,
     [string]$FontsAssetDir
 )
@@ -100,4 +100,22 @@ elseif ($FontPreset -eq 'SegoeUI') {
     Set-ItemProperty -Path $fsPath -Name 'MS Shell Dlg'   -Value 'Segoe UI' -Force
     Set-ItemProperty -Path $fsPath -Name 'MS Shell Dlg 2' -Value 'Segoe UI' -Force
     Write-Output '[OK] Applied Segoe UI (height=-12, ClearType).'
+}
+elseif ($FontPreset -eq 'SegoeUIVariable') {
+    $lfBytes = New-LogFontBytes -FaceName 'Segoe UI Variable Text' -Height -12 -Weight 400 -CharSet 1 -Quality 5
+    foreach ($fn in $fontMetrics) { Set-ItemProperty -Path $wmPath -Name $fn -Value $lfBytes -Type Binary }
+    Set-ItemProperty -Path $wmPath -Name 'MenuHeight' -Value '-285' -Force
+    Set-ItemProperty -Path $wmPath -Name 'MenuWidth'  -Value '-285' -Force
+    Set-ItemProperty -Path $fsPath -Name 'MS Shell Dlg'   -Value 'Segoe UI Variable Text' -Force
+    Set-ItemProperty -Path $fsPath -Name 'MS Shell Dlg 2' -Value 'Segoe UI Variable Text' -Force
+    Write-Output '[OK] Applied Segoe UI Variable Text (height=-12, ClearType).'
+}
+elseif ($FontPreset -eq 'Bahnschrift') {
+    $lfBytes = New-LogFontBytes -FaceName 'Bahnschrift' -Height -12 -Weight 400 -CharSet 1 -Quality 5
+    foreach ($fn in $fontMetrics) { Set-ItemProperty -Path $wmPath -Name $fn -Value $lfBytes -Type Binary }
+    Set-ItemProperty -Path $wmPath -Name 'MenuHeight' -Value '-285' -Force
+    Set-ItemProperty -Path $wmPath -Name 'MenuWidth'  -Value '-285' -Force
+    Set-ItemProperty -Path $fsPath -Name 'MS Shell Dlg'   -Value 'Bahnschrift' -Force
+    Set-ItemProperty -Path $fsPath -Name 'MS Shell Dlg 2' -Value 'Bahnschrift' -Force
+    Write-Output '[OK] Applied Bahnschrift (height=-12, ClearType).'
 }

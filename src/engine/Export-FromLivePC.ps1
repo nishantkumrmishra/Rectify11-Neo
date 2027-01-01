@@ -38,7 +38,7 @@ New-Item -ItemType Directory -Path "$whDst\Compiler", "$whDst\UI" -Force | Out-N
 Set-Content -Path "$whDst\windhawk.ini" -Value "[Storage]`r`nPortable=1`r`nAppDataPath=AppData`r`nEnginePath=Engine\$engVer`r`nCompilerPath=Compiler`r`nUIPath=UI`r`n" -Encoding Unicode
 Set-Content -Path "$whDst\Engine\$engVer\engine.ini" -Value "[Storage]`r`nPortable=1`r`nAppDataPath=..\..\AppData\Engine`r`n" -Encoding Unicode
 Set-Content -Path "$whDst\AppData\Engine\settings.ini" -Value "[Engine]`r`nDisableSymbolsCleanup=1`r`n" -Encoding Unicode
-Set-Content -Path "$whDst\AppData\settings.ini" -Value "[Settings]`r`nDisableUpdateCheck=1`r`nHideTrayIcon=1`r`n" -Encoding Unicode
+Set-Content -Path "$whDst\AppData\settings.ini" -Value "[Settings]`r`nDisableUpdateCheck=1`r`nHideTrayIcon=1`r`nDontAutoShowToolkit=1`r`nModTasksDialogDelay=3600000`r`n" -Encoding Unicode
 
 foreach ($arch in @('32', '64')) {
     $srcArch = Join-Path $whData "Engine\Mods\$arch"

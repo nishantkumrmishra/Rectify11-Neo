@@ -1,0 +1,130 @@
+Rectify11 Neo — Recommended Features, Fixes & Upgrades Roadmap
+==============================================================
+Compiled from live inspection of official Rectify11 (v4 beta / May 2025 build),
+Windhawk configuration audit, and UX comparison against Rectify11 Neo.
+
+--------------------------------------------------------------
+1. QUICK, ZERO-RISK WINS (HIGHEST PRIORITY)
+--------------------------------------------------------------
+
+[1] Fix 16 Bugs & Missing Entries in payload\Icons\theme.ini
+    - Fix stray trailing quote:
+        %ProgramFiles%\Windows Photo Viewer\PhotoViewer.dll"
+        -> %ProgramFiles%\Windows Photo Viewer\PhotoViewer.dll
+    - Fix executable/DLL typos:
+        %SystemRoot%\System32\nprint.exe   -> %SystemRoot%\System32\ntprint.exe
+        %SystemRoot%\System32\auotplay.dll -> %SystemRoot%\System32\autoplay.dll
+    - Fix Speech subfolder paths (currently missing \Speech\SpeechUX\):
+        %SystemRoot%\System32\Speech\SpeechUX\sapi.cpl=.\Windhawk Resources\sapi.dll
+        %SystemRoot%\System32\Speech\SpeechUX\SpeechUX.dll=.\Windhawk Resources\SpeechUX.dll
+        %SystemRoot%\System32\Speech\SpeechUX\SpeechUXWiz.exe=.\Windhawk Resources\SpeechUXWiz.dll
+    - Fix WBEM subfolder paths (currently missing \wbem\ and .exe on WMIC):
+        %SystemRoot%\System32\wbem\ServDeps.dll=.\Windhawk Resources\ServDeps.dll
+        %SystemRoot%\System32\wbem\wbemcntl.dll=.\Windhawk Resources\wbemcntl.dll
+        %SystemRoot%\System32\wbem\wbemtest.exe=.\Windhawk Resources\wbemtest.dll
+        %SystemRoot%\System32\wbem\WinMgmt.exe=.\Windhawk Resources\winmgmt.dll
+        %SystemRoot%\System32\wbem\WMIC.exe=.\Windhawk Resources\WMIC.dll
+        %SystemRoot%\System32\wbem\WmiPrvSE.exe=.\Windhawk Resources\WMIPrvSE.dll
+    - Map 5 DLLs that Neo ALREADY bundles in payload\Icons\Windhawk Resources\:
+        %SystemRoot%\System32\audiosrv.dll=.\Windhawk Resources\audiosrv.dll
+        %SystemRoot%\System32\AuthBrokerUI.dll=.\Windhawk Resources\AuthBrokerUI.dll
+        %SystemRoot%\System32\bdeunlock.exe=.\Windhawk Resources\bdeunlock.dll
+        %SystemRoot%\System32\BitLockerWizard.exe=.\Windhawk Resources\BitLockerWizard.dll
+        %SystemRoot%\System32\BitLockerWizardElev.exe=.\Windhawk Resources\BitLockerWizardElev.dll
+    - Note: C:\Windows executable icons (explorer.exe, HelpPane.exe, hh.exe,
+      regedit.exe, splwow64.exe) are ALREADY included in Neo and verified
+      byte-for-byte identical (SHA-256).
+
+[2] Upgrade 5 Pure Icon/Bitmap ResourceRedirect DLLs
+    - Safe drop-in upgrades with richer icon groups/bitmaps (no Explorer UIFILEs):
+        * printui.dll  (9 icon groups + bitmaps vs 1; 829 KB vs 54 KB)
+        * netplwiz.dll (7 icon groups vs 1; 397 KB vs 57 KB)
+        * newdev.dll   (7 icon groups vs 1; 383 KB vs 85 KB)
+        * iscsicpl.dll (2 icon groups vs 1; 141 KB vs 64 KB)
+        * aclui.dll    (+30 extra bitmaps; 1.27 MB vs 968 KB)
+    - UIFILE-containing DLLs to test on Build 26300+ before deciding:
+        * bdeunlock.dll, easeofaccessdialog.dll, sethc.dll, twinui.dll, wdc.dll
+
+[3] Upgrade Windhawk Mod: logon-logoff-shutdown-sounds (v1.0.2 -> v1.0.3)
+    - Update precompiled DLL + source to v1.0.3.
+    - Enable `hookonsessionchange=1` to restore Windows lock/unlock sounds
+      cleanly alongside logon/logoff/shutdown sounds.
+
+[4] [DONE] Expand Step 1 Conflict Detection & Cleanup (Diagnostics.cs + Install-Rectify11Neo.ps1)
+    - Implemented: Detects & auto-cleans `C:\Windows\Rectify11`, legacy
+      `System32\SecureUxTheme.dll` + stale IFEO `GlobalFlag=256`, `Run\ASDF`
+      (`AccentColorizer`), `Uninstall\Rectify`, `C:\Windows\segoe_r11.ttf`,
+      and sanitizes Standard Windhawk `IncludeCustom=svchost.exe` & `themeFolder`.
+
+--------------------------------------------------------------
+2. HIGH-VALUE NEW FEATURES & UX IMPROVEMENTS
+--------------------------------------------------------------
+
+[5] Optional Accent-Colored Rounded Explorer Selection (Installer + Control Center)
+    - Effect: Selected items in File Explorer display a rounded accent-colored
+      (bluish) outline/border; unfocused/deselected items show a subtle
+      white/grey rounded border.
+    - Cause: `DarkColorized.msstyles` + `AccentColorizer.exe` v1.3.5.0
+      (dynamically recolors `ItemsView`, `DarkMode_ItemsView::ListView`,
+      `TreeView`, `Button`, `Menu`, and `ScrollBar` bitmaps to Windows Accent Color).
+    - Important: Legacy `AccentColorizer v1.2` caused solid white selection boxes
+      on 24H2+; test v1.3.5.0 thoroughly on 26300+ with both `Dark.msstyles` and
+      `DarkColorized.msstyles`.
+    - UX: Add as an OPTIONAL toggle in Setup Step 4 (Components) and Control
+      Center so users can choose between accent-colored rounded borders and
+      neutral dark selection.
+
+[6] Hybrid Installer Progress Backdrop (Only During Step 6 Install/Uninstall)
+    - Keep Steps 1-5 (Welcome -> Review) as the current compact 620x528 window
+      so users are never trapped while saving work, reading docs, or selecting
+      options.
+    - During Step 6 (Installing / Uninstalling) ONLY: optionally fade in a calm,
+      dimmed/frosted backdrop behind the centered progress card to hide the
+      10-15 seconds of Explorer restart, taskbar disappear, and dark-mode flicker.
+    - Guardrails:
+        * Never use `Topmost` over UAC/system dialogs.
+        * Provide `Esc` / "Hide backdrop" escape hatch + keep the "Show details"
+          live log drawer accessible on the progress card.
+        * Support multi-monitor setups cleanly.
+
+[7] Smart Step 1 (Welcome) When Rectify11 Neo Is Already Installed
+    - When `C:\ProgramData\Rectify11Neo` is detected, offer quick actions on
+      Step 1: "Open Control Center", "Repair / Update", and "Uninstall".
+
+[8] In-App Credits Button / Dialog
+    - Add a clean `Credits` link/button on the Welcome screen and Control Center
+      footer displaying project contributors and third-party tool attributions
+      from CREDITS.md.
+
+[9] Save & Restore User's Previous Setup on Uninstall
+    - Record pre-install wallpaper path, Light/Dark mode (`AppsUseLightTheme`,
+      `SystemUsesLightTheme`), and active `.theme` before installing.
+    - On Uninstall, offer to restore the user's exact pre-install setup (in
+      addition to stock Windows 11 defaults).
+
+[10] Evaluate May 2025 `.msstyles` Updates
+     - Official R11 ships newer May 2025 builds of `Dark.msstyles`,
+       `DarkColorized.msstyles`, `Black.msstyles`, and `Aero.msstyles`.
+     - Visually compare against Neo's current `.msstyles` on 26300+; if adopting,
+       ALWAYS keep Neo's patched `shellstyle.dll` (UIFILE #1 fix for Control
+       Panel "Organize" overlap) and `duires.dll` (Help `?` glyph fix).
+
+--------------------------------------------------------------
+3. GUARDRAILS — WHAT NOT TO COPY FROM OFFICIAL RECTIFY11
+--------------------------------------------------------------
+
+- Do NOT copy full-screen takeover on Steps 1-5 (locks users out before install,
+  hides UAC/security prompts, feels invasive for an unsigned community tool).
+- Do NOT add "Patch an ISO file" mode (high maintenance, breaks on Windows
+  updates, contradicts Neo's fast, non-destructive, 1-click reversible design).
+- Do NOT overwrite Neo's stripped `shell32_cp_fixed.dll` or
+  `explorerframe_icons_only.dll` with official R11's unstripped DLLs (those
+  clip the bottom File Explorer status bar on 24H2/26300+).
+- Do NOT enable `allResourceRedirect=1` or inject into `svchost.exe`,
+  `SearchHost.exe`, or `msedgewebview2.exe` (keep Neo's safe process exclusions).
+- Do NOT inject Windhawk into `winlogon.exe` / `logonui.exe` (`uxtheme-hook`
+  v1.4) when `SecureUxTheme 4.0` handles theme signing safely without risking
+  logon crashes.
+- Do NOT patch boot screen fonts (`Segoe_r11.ttf` in `C:\Windows`).
+- Do NOT replace Neo's transparent Step 4 component toggles with vague
+  mega-checkboxes ("Enhanced Explorer layout", "Enhanced Start Menu").

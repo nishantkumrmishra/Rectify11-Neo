@@ -104,6 +104,38 @@ function Restore-StockWin11Colors {
     Write-Output '[OK] Restored stock Windows 11 Control Panel\Colors.'
 }
 
+function Restore-StockWin11Sounds {
+    $schemesKey = 'HKCU:\AppEvents\Schemes'
+    $curScheme  = (Get-ItemProperty -Path $schemesKey -ErrorAction SilentlyContinue).'(default)'
+    $appsDefault = 'HKCU:\AppEvents\Schemes\Apps\.Default'
+
+    if (Test-Path $appsDefault) {
+        Get-ChildItem -Path $appsDefault -ErrorAction SilentlyContinue | ForEach-Object {
+            $evPath = $_.PSPath
+            Remove-Item -Path (Join-Path $evPath 'Recti0')    -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item -Path (Join-Path $evPath 'RectiDark') -Recurse -Force -ErrorAction SilentlyContinue
+
+            $curPath = Join-Path $evPath '.Current'
+            $defPath = Join-Path $evPath '.Default'
+            $curVal  = (Get-ItemProperty -Path $curPath -ErrorAction SilentlyContinue).'(default)'
+            if (($curScheme -match '^Recti') -or ([string]$curVal -match '\\Media\\Rectified\\')) {
+                $defVal = (Get-ItemProperty -Path $defPath -ErrorAction SilentlyContinue).'(default)'
+                if ([string]$defVal -match '\\Media\\Rectified\\') { $defVal = '' }
+                New-Item -Path $curPath -Force | Out-Null
+                Set-ItemProperty -Path $curPath -Name '(default)' -Value ([string]$defVal) -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+
+    if ($curScheme -match '^Recti') {
+        Set-ItemProperty -Path $schemesKey -Name '(default)' -Value '.Default' -Force -ErrorAction SilentlyContinue
+    }
+    Remove-Item -Path 'HKCU:\AppEvents\Schemes\Names\Recti0'    -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path 'HKCU:\AppEvents\Schemes\Names\RectiDark' -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-DirectoryReliable 'C:\Windows\Media\Rectified'
+    Write-Output '[OK] Removed Rectify11 sound schemes and restored stock Windows Default sounds.'
+}
+
 function Restore-StockWin11Cursors {
     $curKey = 'HKCU:\Control Panel\Cursors'
     $cursorValues = @(
@@ -301,6 +333,7 @@ try {
     Remove-Item 'C:\Windows\System32\mmc.exe.manifest' -Force -ErrorAction SilentlyContinue
     Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers' -Name 'C:\Windows\System32\mmc.exe' -ErrorAction SilentlyContinue
     Restore-StockWin11Cursors
+    Restore-StockWin11Sounds
 
     # 5. Remove Rectify11 Neo Files, Fonts, Themes, Cursors, Shortcuts & Registry Entries
     Write-Status 'Removing Rectify11 Neo runtime, fonts, themes, cursors & wallpaper...'
@@ -351,6 +384,7 @@ try {
     $ccGuid = '{8F4B9A21-3C7D-4E5A-9B12-6D1E4F8C1101}'
     Remove-Item "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ControlPanel\NameSpace\$ccGuid" -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item "HKLM:\SOFTWARE\Classes\CLSID\$ccGuid" -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Rectify11Neo' -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item 'HKCU:\Software\Rectify11Neo' -Recurse -Force -ErrorAction SilentlyContinue
 
     if ($needsPreLogonCleanup) {

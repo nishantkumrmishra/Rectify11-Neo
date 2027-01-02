@@ -10,6 +10,7 @@
   <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.1.0-beta.1/Rectify11-Neo-Setup.exe"><strong>Download Beta (v1.1.0-beta.1)</strong></a> ·
   <a href="https://nishantkumrmishra.github.io/Rectify11-Neo/">Website &amp; Docs</a> ·
   <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases">Releases</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="CREDITS.md">Credits</a>
 </p>

@@ -2,9 +2,9 @@ name: Verify Build & Scripts
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, beta, dev]
   push:
-    branches: [main]
+    branches: [main, beta, dev]
 
 permissions:
   contents: read
@@ -56,3 +56,10 @@ jobs:
             Write-Host "::error::Build did not produce build\Rectify11-Neo-Stub.exe"
             exit 1
           }
+
+      - name: Upload safe UI preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rectify11-Neo-UI-Preview
+          path: Rectify11-Neo-UI.exe
+          retention-days: 14

@@ -2,6 +2,14 @@
 
 Thanks for wanting to help improve **Rectify11 Neo**! Anyone can contribute safely — you do **not** need direct write access to the repository.
 
+## Branch Flow (`dev` → `beta` → `main`)
+
+| Branch | Purpose | Target your PR here when... |
+| --- | --- | --- |
+| **`dev`** | Experimental & unstable work (`v1.2.0-dev.x`) | Adding new features, Windhawk 2.0 tests, or experimental fixes *(default for most PRs)* |
+| **`beta`** | Community testing & release candidates (`v1.1.0-beta.x`) | Sending targeted fixes for the active beta |
+| **`main`** | Proven stable releases (`v1.0.0`, future `v1.1.0`) | Docs/hotfixes approved for stable *(protected)* |
+
 ## How to Contribute (Fork → Pull Request)
 
 1. **Fork** this repository to your GitHub account.

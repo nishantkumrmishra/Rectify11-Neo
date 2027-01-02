@@ -76,6 +76,12 @@ namespace Rectify11Neo
         private RadioButton _rbFontBahnschrift;
         private RadioButton _rbFontKeep;
 
+        // Step 4: Windhawk mode selector (Standard v2.0 Beta vs Portable 1.7.3)
+        private Border _whModePanel;
+        private RadioButton _rbWhStandard;
+        private RadioButton _rbWhPortable;
+        private CheckBox _cbWhTray;
+
         // Step 4: Context Menu size, layout, material & tint options (shown when Portable Nilesoft Shell is enabled)
         private Border _ctxOptionsPanel;
         private RadioButton _rbCtxThin;
@@ -657,7 +663,45 @@ namespace Rectify11Neo
             list.Children.Add(MakeToggleRow(IconShield,    "System Restore Point",            "Create a Windows recovery point before making changes", true, out _tgRestore));
             list.Children.Add(MakeToggleRow(IconKey,       "SecureUxTheme 4.0",               "Enable signed dark visual style support in memory", true, out _tgSecureUx));
             list.Children.Add(MakeToggleRow(IconPalette,   "Dark Themes & Wallpaper",         "Rectify11 Neo Dark styles & img19.png wallpaper", true, out _tgThemes));
-            list.Children.Add(MakeToggleRow(IconFolder,    "Portable Windhawk & Icons",       "Patched Explorer icons, MicaBar & Dark Control Panel", true, out _tgIconsWh));
+            list.Children.Add(MakeToggleRow(IconFolder,    "Windhawk & Patched Icons",        "Patched Explorer icons, MicaBar & Dark Control Panel", true, out _tgIconsWh));
+
+            // Inline Windhawk installation mode selector (Standard 2.0 Beta vs Portable 1.7.3)
+            _whModePanel = new Border
+            {
+                Background = AppTheme.BgChrome,
+                BorderBrush = AppTheme.BorderSubtle,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 8, 12, 8),
+                Margin = new Thickness(32, 6, 4, 8)
+            };
+            var whStack = new StackPanel();
+            var whRow = new DockPanel();
+            var whLbl = new TextBlock { Text = "Windhawk", FontSize = 11.8, FontWeight = FontWeights.SemiBold, Foreground = AppTheme.TextSecondary, Width = 82, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(whLbl, Dock.Left);
+            whRow.Children.Add(whLbl);
+            var whPills = new WrapPanel { Orientation = Orientation.Horizontal };
+            _rbWhStandard = new RadioButton { GroupName = "WhMode", Style = (Style)Resources["SegmentedPill"], Content = "Standard (v2.0 Beta)", IsChecked = true };
+            _rbWhPortable = new RadioButton { GroupName = "WhMode", Style = (Style)Resources["SegmentedPill"], Content = "Portable (Offline 1.7.3)" };
+            whPills.Children.Add(_rbWhStandard);
+            whPills.Children.Add(_rbWhPortable);
+            whRow.Children.Add(whPills);
+            whStack.Children.Add(whRow);
+            _cbWhTray = new CheckBox
+            {
+                Content = "Show Windhawk icon in system tray (full UI & Ctrl+Win+W toolkit)",
+                FontSize = 11.5,
+                Foreground = AppTheme.TextSecondary,
+                IsChecked = true,
+                Margin = new Thickness(82, 6, 0, 0)
+            };
+            _rbWhStandard.Checked += (s, e) => { _cbWhTray.IsEnabled = true; _cbWhTray.Opacity = 1.0; };
+            _rbWhPortable.Checked += (s, e) => { _cbWhTray.IsEnabled = false; _cbWhTray.Opacity = 0.5; };
+            whStack.Children.Add(_cbWhTray);
+            _whModePanel.Child = whStack;
+            list.Children.Add(_whModePanel);
+            _tgIconsWh.Checked   += (s, e) => { _whModePanel.Visibility = Visibility.Visible; };
+            _tgIconsWh.Unchecked += (s, e) => { _whModePanel.Visibility = Visibility.Collapsed; };
             list.Children.Add(MakeToggleRow(IconWindow,    "MicaForEveryone 2.0",             "Dark Win32 titlebars and Mica window backdrops", true, out _tgMica));
             list.Children.Add(MakeToggleRow(IconTitlebar,  "Elevated Dark Titlebars",         "Darken white titlebars on Admin dialogs & uninstallers", true, out _tgDarkTitlebars));
             list.Children.Add(MakeToggleRow(IconCursor,    "Portable Nilesoft Shell",         "Modern Acrylic right-click context menu", true, out _tgNilesoft));
@@ -950,7 +994,7 @@ namespace Rectify11Neo
             };
             card.Child = new TextBlock
             {
-                Text = "• Disables Portable Windhawk & removes startup tasks\n" +
+                Text = "• Disables Windhawk & removes startup tasks\n" +
                        "• Unregisters Acrylic context menu (Nilesoft Shell)\n" +
                        "• Deletes C:\\ProgramData\\Rectify11Neo, helper DLLs & Manrope fonts\n" +
                        "• Removes custom dark themes, cursors, wallpaper & shortcuts\n" +
@@ -1398,12 +1442,16 @@ namespace Rectify11Neo
             string sndChipLabel = string.Format("Sounds ({0})",
                 (_rbSndLight.IsChecked == true) ? "Rectified" : (_rbSndDefault.IsChecked == true) ? "Default" : "Dark");
 
+            string whChipLabel = (_rbWhPortable != null && _rbWhPortable.IsChecked == true)
+                ? "Windhawk (Portable 1.7.3)"
+                : "Windhawk (v2.0 Beta)";
+
             var items = new[]
             {
                 new KeyValuePair<string, CheckBox>("Restore Point", _tgRestore),
                 new KeyValuePair<string, CheckBox>("SecureUxTheme 4.0", _tgSecureUx),
                 new KeyValuePair<string, CheckBox>("Themes & Wallpaper", _tgThemes),
-                new KeyValuePair<string, CheckBox>("Windhawk & Icons", _tgIconsWh),
+                new KeyValuePair<string, CheckBox>(whChipLabel, _tgIconsWh),
                 new KeyValuePair<string, CheckBox>("MicaForEveryone", _tgMica),
                 new KeyValuePair<string, CheckBox>("Dark Titlebars", _tgDarkTitlebars),
                 new KeyValuePair<string, CheckBox>(ctxChipLabel, _tgNilesoft),
@@ -1520,6 +1568,10 @@ namespace Rectify11Neo
             args.Add("-ContextMenuTint " + GetSelectedCtxTintArg());
             args.Add("-CursorScheme " + GetSelectedCursorArg());
             args.Add("-SoundScheme " + GetSelectedSoundArg());
+            string whMode = (_rbWhPortable != null && _rbWhPortable.IsChecked == true) ? "Portable" : "Standard";
+            args.Add("-WindhawkMode " + whMode);
+            if (whMode == "Standard" && _cbWhTray != null && _cbWhTray.IsChecked == true)
+                args.Add("-ShowWindhawkTray");
 
             await ExecuteEngineAsync("Installing Rectify11 Neo", "Install-Rectify11Neo.ps1", string.Join(" ", args.ToArray()));
         }

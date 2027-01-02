@@ -259,12 +259,16 @@ function Remove-DirectoryReliable([string]$path) {
     }
 }
 
-function Register-PostRebootCleanupTask([string]$userLocalAppData) {
+function Register-PostRebootCleanupTask([string]$userLocalAppData, [bool]$uninstallStdWindhawk = $false) {
     $cleanupCmd = 'C:\Windows\Temp\Rectify11Neo-Cleanup.cmd'
     $expCache   = Join-Path $userLocalAppData 'Microsoft\Windows\Explorer'
     $whLocal    = Join-Path $userLocalAppData 'WindhawkR11'
+    $stdWhLine  = if ($uninstallStdWindhawk) {
+        'if exist "C:\Program Files\Windhawk\uninstall.exe" "C:\Program Files\Windhawk\uninstall.exe" /S'
+    } else { '' }
     $cmdBody = @"
 @echo off
+$stdWhLine
 rd /s /q "C:\ProgramData\Rectify11Neo" >nul 2>&1
 rd /s /q "$whLocal" >nul 2>&1
 del /f /q "C:\Windows\System32\duires.dll" >nul 2>&1
@@ -301,11 +305,30 @@ try {
     Unregister-ScheduledTask -TaskName 'Rectify11Neo-ApplyTheme' -Confirm:$false -ErrorAction SilentlyContinue
     Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'Rectify11NeoApplyTheme' -ErrorAction SilentlyContinue
 
+    $uninstKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Rectify11Neo'
+    $installedStdWhByNeo = ((Get-ItemProperty -Path $uninstKey -Name 'InstalledWindhawkByNeo' -ErrorAction SilentlyContinue).InstalledWindhawkByNeo -eq 1)
+    $stdWhUninstaller = 'C:\Program Files\Windhawk\uninstall.exe'
+    $shouldRemoveStdWh = $installedStdWhByNeo -and (Test-Path $stdWhUninstaller)
+
     $whRunning = [bool](Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue)
     if ($whRunning) {
         Write-Output '[OK] Disabled Windhawk logon task (deferring locked Windhawk folder cleanup to reboot so no apps crash).'
     } else {
         Write-Output '[OK] Windhawk is not running; startup tasks removed.'
+    }
+
+    # Remove Rectify11 Neo mod keys from Standard Windhawk (leaves user's own mods untouched)
+    if (Test-Path 'HKLM:\SOFTWARE\Windhawk\Engine\Mods') {
+        $neoMods = @(
+            'icon-resource-redirect', 'uxtheme-hook', 'logon-logoff-shutdown-sounds',
+            'windows-11-file-explorer-styler', 'windows-11-taskbar-styler',
+            'local@r11-dark-titlebar', 'local@r11-mica-textfix', 'local@r11-browser-fix', 'local@r11-listfix'
+        )
+        foreach ($mid in $neoMods) {
+            Remove-Item "HKLM:\SOFTWARE\Windhawk\Engine\Mods\$mid" -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item "HKLM:\SOFTWARE\Windhawk\Engine\ModsWritable\$mid" -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        Write-Output '[OK] Removed Rectify11 Neo mod registrations from Standard Windhawk.'
     }
 
     # 2. Unregister Portable Nilesoft Shell
@@ -387,8 +410,17 @@ try {
     Remove-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Rectify11Neo' -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item 'HKCU:\Software\Rectify11Neo' -Recurse -Force -ErrorAction SilentlyContinue
 
+    if ($shouldRemoveStdWh -and (-not $whRunning)) {
+        Start-Process -FilePath $stdWhUninstaller -ArgumentList '/S' -Wait -ErrorAction SilentlyContinue
+        Write-Output '[OK] Uninstalled Standard Windhawk (installed by Rectify11 Neo).'
+        $shouldRemoveStdWh = $false
+    } elseif ($shouldRemoveStdWh) {
+        $needsPreLogonCleanup = $true
+        Write-Output '[OK] Queued Standard Windhawk silent uninstall for next reboot.'
+    }
+
     if ($needsPreLogonCleanup) {
-        Register-PostRebootCleanupTask $env:LOCALAPPDATA
+        Register-PostRebootCleanupTask $env:LOCALAPPDATA $shouldRemoveStdWh
     }
     Write-Output '[OK] Removed all Rectify11 Neo files, Control Center, themes, helper DLLs, fonts, cursors & wallpaper.'
 

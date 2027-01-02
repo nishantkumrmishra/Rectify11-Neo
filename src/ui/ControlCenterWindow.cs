@@ -40,6 +40,7 @@ namespace Rectify11Neo
         private const string PreferencesKey = @"Software\Rectify11Neo\ControlCenter";
         private const string ShellDir = @"C:\ProgramData\Rectify11Neo\Shell";
         private const string WhDir    = @"C:\ProgramData\Rectify11Neo\Windhawk";
+        private const string StdWhExe = @"C:\Program Files\Windhawk\windhawk.exe";
 
         private bool _isDark;
         private bool _windowsDarkMode;
@@ -2127,9 +2128,9 @@ import 'imports/taskbar.nss'
                     SetStatus("Windhawk runs headless in this offline build — manage mods in Tweaks & Fixes.", "pending");
                     return;
                 }
-                string exe = System.IO.Path.Combine(WhDir, "windhawk.exe");
+                string exe = IsStandardWindhawk() ? StdWhExe : System.IO.Path.Combine(WhDir, "windhawk.exe");
                 if (File.Exists(exe)) Process.Start(exe);
-                else SetStatus("Portable Windhawk not found.", "error");
+                else SetStatus("Windhawk executable not found.", "error");
             };
             btnRow.Children.Add(btnWh);
             var restartExplorer = new Button
@@ -2147,18 +2148,72 @@ import 'imports/taskbar.nss'
 
         private void AddWhToggleRow(StackPanel parent, string glyph, string modId, string title, string desc, bool addDivider)
         {
+            bool useStd = IsStandardWindhawk();
             string iniPath = System.IO.Path.Combine(WhDir, @"AppData\Engine\Mods\" + modId + ".ini");
-            bool exists = File.Exists(iniPath);
-            bool enabled = exists && ReadIniDisabled(iniPath) == 0;
+            string regPath = @"SOFTWARE\Windhawk\Engine\Mods\" + modId;
+            bool exists = useStd ? RegistryKeyExistsHklm(regPath) : File.Exists(iniPath);
+            bool enabled = exists && (useStd ? (ReadRegDisabled(regPath) == 0) : (ReadIniDisabled(iniPath) == 0));
 
             var cb = new CheckBox { Style = (Style)Resources["W11Toggle"], IsChecked = enabled, IsEnabled = exists };
-            cb.Checked   += (s, e) => { if (File.Exists(iniPath)) { SetIniDisabled(iniPath, 0); SetStatus("Enabled " + title + "."); } };
-            cb.Unchecked += (s, e) => { if (File.Exists(iniPath)) { SetIniDisabled(iniPath, 1); SetStatus("Disabled " + title + "."); } };
+            cb.Checked += (s, e) =>
+            {
+                if (useStd) { if (WriteRegDisabled(regPath, 0)) SetStatus("Enabled " + title + "."); else SetStatus("Run Control Center as Admin to change Windhawk mods.", "error"); }
+                else if (File.Exists(iniPath)) { SetIniDisabled(iniPath, 0); SetStatus("Enabled " + title + "."); }
+            };
+            cb.Unchecked += (s, e) =>
+            {
+                if (useStd) { if (WriteRegDisabled(regPath, 1)) SetStatus("Disabled " + title + "."); else SetStatus("Run Control Center as Admin to change Windhawk mods.", "error"); }
+                else if (File.Exists(iniPath)) { SetIniDisabled(iniPath, 1); SetStatus("Disabled " + title + "."); }
+            };
 
             var row = MakeGroupedControlRow(glyph, title, exists ? desc : desc + " (not installed)", cb);
             if (!exists) row.Opacity = 0.45;
             parent.Children.Add(row);
             if (addDivider) parent.Children.Add(MakeHairline());
+        }
+
+        private static bool IsStandardWindhawk()
+        {
+            return File.Exists(StdWhExe);
+        }
+
+        private static bool RegistryKeyExistsHklm(string subKey)
+        {
+            try
+            {
+                using (var k = Registry.LocalMachine.OpenSubKey(subKey))
+                    return k != null;
+            }
+            catch { return false; }
+        }
+
+        private static int ReadRegDisabled(string subKey)
+        {
+            try
+            {
+                using (var k = Registry.LocalMachine.OpenSubKey(subKey))
+                    if (k != null)
+                    {
+                        object v = k.GetValue("Disabled");
+                        if (v != null) return Convert.ToInt32(v);
+                    }
+            }
+            catch { }
+            return 1;
+        }
+
+        private static bool WriteRegDisabled(string subKey, int val)
+        {
+            try
+            {
+                using (var k = Registry.LocalMachine.OpenSubKey(subKey, true))
+                {
+                    if (k == null) return false;
+                    k.SetValue("Disabled", val, RegistryValueKind.DWord);
+                    return true;
+                }
+            }
+            catch { return false; }
         }
 
         private static int ReadIniDisabled(string path)
@@ -2186,6 +2241,7 @@ import 'imports/taskbar.nss'
         {
             try
             {
+                if (IsStandardWindhawk()) return true;
                 string uiDir = System.IO.Path.Combine(WhDir, "UI");
                 return Directory.Exists(uiDir) && Directory.EnumerateFiles(uiDir, "*.exe").Any();
             }
@@ -2196,6 +2252,16 @@ import 'imports/taskbar.nss'
         {
             try
             {
+                if (IsStandardWindhawk())
+                {
+                    using (var k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Windhawk\Settings"))
+                        if (k != null)
+                        {
+                            object v = k.GetValue("HideTrayIcon");
+                            if (v != null) return Convert.ToInt32(v);
+                        }
+                    return 0;
+                }
                 string p = System.IO.Path.Combine(WhDir, @"AppData\settings.ini");
                 if (File.Exists(p))
                 {
@@ -2211,6 +2277,12 @@ import 'imports/taskbar.nss'
         {
             try
             {
+                if (IsStandardWindhawk())
+                {
+                    using (var k = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Windhawk\Settings"))
+                        if (k != null) k.SetValue("HideTrayIcon", val, RegistryValueKind.DWord);
+                    return;
+                }
                 string p = System.IO.Path.Combine(WhDir, @"AppData\settings.ini");
                 if (!File.Exists(p)) return;
                 string txt = File.ReadAllText(p);
@@ -2304,7 +2376,7 @@ import 'imports/taskbar.nss'
 
             var summaryText = new TextBlock
             {
-                Text = "• Disables Portable Windhawk and removes startup tasks\n" +
+                Text = "• Disables Windhawk and removes startup tasks\n" +
                        "• Unregisters Acrylic context menu (Nilesoft Shell)\n" +
                        "• Deletes C:\\ProgramData\\Rectify11Neo, helper DLLs & Manrope fonts\n" +
                        "• Removes custom dark themes, cursors, wallpaper & shortcuts\n" +

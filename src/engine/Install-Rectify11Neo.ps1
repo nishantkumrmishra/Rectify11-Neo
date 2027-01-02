@@ -16,6 +16,8 @@ param(
     [switch]$EnableTranslucentTaskbar,
     [switch]$EnableExplorerMicaBar,
     [switch]$ShowWindhawkTray,
+    [ValidateSet('Standard', 'Portable')]
+    [string]$WindhawkMode = 'Standard',
     [switch]$StageCompanionMods,
     [switch]$EnableMicaTextFix,
     [switch]$EnableBrowserFix,
@@ -88,6 +90,7 @@ $NeoDataRoot  = 'C:\ProgramData\Rectify11Neo'
 $NeoIconsDir  = Join-Path $NeoDataRoot 'Icons'
 $NeoWhDir     = Join-Path $NeoDataRoot 'Windhawk'
 $NeoShellDir  = Join-Path $NeoDataRoot 'Shell'
+$installedWindhawkByNeo = $false
 $LogFile      = Join-Path $env:TEMP 'Rectify11-Neo-Install.log'
 Start-Transcript -Path $LogFile -Force | Out-Null
 
@@ -363,7 +366,26 @@ public static class R11PendingDel {
         }
 
         $portableWhSrc  = Join-Path $PayloadDir 'Portable\Windhawk'
-        $hasStdWindhawk = Test-Path 'C:\Program Files\Windhawk\windhawk.exe'
+        $stdWhSetup     = Join-Path $PayloadDir 'Windhawk\windhawk_setup.exe'
+        $stdWhExe       = 'C:\Program Files\Windhawk\windhawk.exe'
+        $hasStdWindhawk = Test-Path $stdWhExe
+
+        # Prefer real non-portable Standard Windhawk 2.0 Beta when selected (visible tray icon, UI, Ctrl+Win+W toolkit)
+        if ((-not $hasStdWindhawk) -and ($WindhawkMode -eq 'Standard') -and (Test-Path $stdWhSetup)) {
+            Write-Status 'Installing Windhawk 2.0 Beta (Standard)...'
+            Unregister-ScheduledTask -TaskName 'Rectify11Neo-Windhawk' -Confirm:$false -ErrorAction SilentlyContinue
+            Unblock-File $stdWhSetup -ErrorAction SilentlyContinue
+            $whProc = Start-Process -FilePath $stdWhSetup -ArgumentList '/S /STANDARD /D=C:\Program Files\Windhawk' -Wait -PassThru -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+            if (Test-Path $stdWhExe) {
+                $hasStdWindhawk = $true
+                $installedWindhawkByNeo = $true
+                Write-Output "[OK] Installed Standard Windhawk 2.0 Beta at C:\Program Files\Windhawk (exit $($whProc.ExitCode))."
+            } else {
+                Write-Output "[WARN] Standard Windhawk 2.0 Beta install did not complete (exit $($whProc.ExitCode)) — falling back to bundled Portable Windhawk 1.7.3."
+            }
+        }
+
         if ((-not $hasStdWindhawk) -and (Test-Path "$portableWhSrc\windhawk.exe")) {
             $whAlreadyRunning = [bool](Get-Process -Name 'windhawk' -ErrorAction SilentlyContinue)
             New-Item -ItemType Directory -Path $NeoWhDir -Force | Out-Null
@@ -501,6 +523,36 @@ public static class R11PendingDel {
                         Set-ItemProperty -Path $setReg -Name 'themeFolder' -Value '' -Type String -Force
                         Set-ItemProperty -Path $setReg -Name 'allResourceRedirect' -Value 0 -Type DWord -Force
                     }
+                }
+                # Import bundled ModsWritable [SymbolCache] entries so matching builds resolve offline in 0ms
+                $pMwRoot = "$portableWhSrc\AppData\Engine\ModsWritable"
+                if (Test-Path $pMwRoot) {
+                    Get-ChildItem $pMwRoot -Filter '*.ini' | ForEach-Object {
+                        $modId = $_.BaseName
+                        $cacheReg = "HKLM:\SOFTWARE\Windhawk\Engine\ModsWritable\$modId\SymbolCache"
+                        New-Item -Path $cacheReg -Force | Out-Null
+                        $inSym = $false
+                        foreach ($rawLine in (Get-Content $_.FullName)) {
+                            $line = $rawLine.Trim()
+                            if (-not $line -or $line.StartsWith(';')) { continue }
+                            if ($line -match '^\[(.+)\]$') { $inSym = ($Matches[1] -eq 'SymbolCache'); continue }
+                            if (-not $inSym) { continue }
+                            $eq = $line.IndexOf('=')
+                            if ($eq -lt 1) { continue }
+                            $k = $line.Substring(0, $eq)
+                            $v = $line.Substring($eq + 1)
+                            $existing = (Get-ItemProperty -Path $cacheReg -Name $k -ErrorAction SilentlyContinue).$k
+                            if (-not $existing -or ($existing -match '^error:')) {
+                                Set-ItemProperty -Path $cacheReg -Name $k -Value $v -Type String -Force
+                            }
+                        }
+                    }
+                    Write-Output '[OK] Imported pre-cached Windhawk symbol offsets into Standard Windhawk.'
+                }
+                if ($installedWindhawkByNeo) {
+                    New-Item -Path 'HKLM:\SOFTWARE\Windhawk\Settings' -Force | Out-Null
+                    $stdHideTray = if ($ShowWindhawkTray) { 0 } else { 1 }
+                    Set-ItemProperty -Path 'HKLM:\SOFTWARE\Windhawk\Settings' -Name 'HideTrayIcon' -Value $stdHideTray -Type DWord -Force
                 }
                 $rebootNeeded = $true
                 Write-Output '[OK] Merged all Rectify11 Neo mods & settings into Standard Windhawk (restart to activate).'
@@ -787,6 +839,11 @@ public static class R11CursorReload {
         Set-ItemProperty -Path $uninstKey -Name 'EstimatedSize'   -Value 125000 -Type DWord -Force
         Set-ItemProperty -Path $uninstKey -Name 'NoModify'        -Value 1 -Type DWord -Force
         Set-ItemProperty -Path $uninstKey -Name 'NoRepair'        -Value 1 -Type DWord -Force
+        if ($installedWindhawkByNeo) {
+            Set-ItemProperty -Path $uninstKey -Name 'InstalledWindhawkByNeo' -Value 1 -Type DWord -Force
+        } elseif (-not (Get-ItemProperty -Path $uninstKey -Name 'InstalledWindhawkByNeo' -ErrorAction SilentlyContinue)) {
+            Set-ItemProperty -Path $uninstKey -Name 'InstalledWindhawkByNeo' -Value 0 -Type DWord -Force
+        }
 
         # Start Menu shortcut (always created for instant Win-key search)
         $ws = New-Object -ComObject WScript.Shell

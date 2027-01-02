@@ -10,6 +10,7 @@
   <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases/download/v1.1.0-beta.1/Rectify11-Neo-Setup.exe"><strong>Download Beta (v1.1.0-beta.1)</strong></a> ·
   <a href="https://nishantkumrmishra.github.io/Rectify11-Neo/">Website &amp; Docs</a> ·
   <a href="https://github.com/nishantkumrmishra/Rectify11-Neo/releases">Releases</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="CREDITS.md">Credits</a>
 </p>
 
@@ -105,6 +106,10 @@ Everything needed to inspect the code or rebuild the standalone installer is pro
 - `configs/` · Declarative configs for MicaForEveryone, Nilesoft Shell, Windhawk, and registry tweaks.
 - `payload/` · Themes, wallpaper, fonts, avatars, branding, helper files, and Windhawk `.wh.cpp` mod sources.
 - `docs/` · Static documentation website hosted on GitHub Pages.
+
+## Contributing
+
+Anyone can help safely via **Fork → Pull Request** (no direct write access needed — `main` is protected and checked by CI). See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and [CONTRIBUTORS.md](CONTRIBUTORS.md) for the people building and testing Rectify11 Neo.
 
 ## Credits
 

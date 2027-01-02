@@ -1,0 +1,58 @@
+name: Verify Build & Scripts
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check PowerShell script syntax
+        shell: powershell
+        run: |
+          $failed = $false
+          Get-ChildItem -Path "src\engine" -Filter "*.ps1" -Recurse | ForEach-Object {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              Write-Host "::error file=$($_.FullName)::PowerShell syntax error(s) found:"
+              $errors | ForEach-Object { Write-Host $_ }
+              $failed = $true
+            } else {
+              Write-Host "[OK] $($_.FullName)"
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Check JSON & config files
+        shell: powershell
+        run: |
+          $failed = $false
+          Get-ChildItem -Path "configs" -Filter "*.json" -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+            try {
+              Get-Content $_.FullName -Raw | ConvertFrom-Json | Out-Null
+              Write-Host "[OK] $($_.FullName)"
+            } catch {
+              Write-Host "::error file=$($_.FullName)::Invalid JSON: $($_.Exception.Message)"
+              $failed = $true
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Build WPF UI & Control Center
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\src\engine\Build-Neo.ps1
+          if (-not (Test-Path ".\build\Rectify11-Neo-Stub.exe")) {
+            Write-Host "::error::Build did not produce build\Rectify11-Neo-Stub.exe"
+            exit 1
+          }

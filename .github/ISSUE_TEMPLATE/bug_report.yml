@@ -1,0 +1,69 @@
+name: Bug Report
+description: Report a bug, visual glitch, or install/uninstall problem in Rectify11 Neo
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please include your Windows build and logs so we can fix it fast.
+
+  - type: dropdown
+    id: release_channel
+    attributes:
+      label: Rectify11 Neo Version
+      options:
+        - v1.0.0 (Stable)
+        - v1.1.0-beta.1 (Beta)
+        - v1.2.0-dev.1 (Dev / Unstable)
+        - Built from source (main)
+    validations:
+      required: true
+
+  - type: input
+    id: win_build
+    attributes:
+      label: Windows 11 Version & Build Number
+      description: Run `winver` to check (e.g., `26H2 26300.10251` or `26340.10280 Insider`).
+      placeholder: 26H2 Build 26300.10251
+    validations:
+      required: true
+
+  - type: dropdown
+    id: windhawk_mode
+    attributes:
+      label: Windhawk Mode
+      options:
+        - Standard (v2.0 Beta)
+        - Portable (Offline 1.7.3)
+        - Pre-existing Standard Windhawk
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue clearly and whether it happened before or after restarting (Start → Power → Restart).
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Install with ...
+        2. Restart PC (Start → Power → Restart)
+        3. Open ...
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Screenshots
+      description: |
+        Attach screenshots or paste relevant lines from:
+        - `%TEMP%\Rectify11-Neo-Install.log`
+        - `%TEMP%\Rectify11-Neo-PostReboot.log`
+        - `%TEMP%\Rectify11-Neo-Uninstall.log`

@@ -1,0 +1,18 @@
+name: Feature Request
+description: Suggest an improvement, theme option, or fix for Rectify11 Neo
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to add or improve?
+      description: Keep it clear and concise — describe the feature or UX improvement.
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional context / screenshots
+      description: Optional links, references (e.g. Windhawk mod, screenshot), or implementation ideas.

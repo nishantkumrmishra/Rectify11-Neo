@@ -1,0 +1,7 @@
+# Core maintainer review required for all changes to sensitive paths
+* @nishantkumrmishra
+/src/ @nishantkumrmishra
+/configs/ @nishantkumrmishra
+/.github/ @nishantkumrmishra
+/LICENSE @nishantkumrmishra
+/CREDITS.md @nishantkumrmishra
